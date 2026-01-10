@@ -16,6 +16,7 @@ export {
   getFirebaseAuth,
   getFirebaseFirestore,
   getFirebaseStorage,
+  getFirebaseAnalytics,
   isFirebaseConfigured,
   getFirebaseStatus,
   type FirebaseStatus,

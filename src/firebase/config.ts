@@ -2,26 +2,27 @@
  * MST Firebase Configuration
  * 
  * Centrální konfigurace Firebase služeb.
- * Projekt: mst-marty-solar-2025
+ * Projekt: fveapp
  */
 
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth } from 'firebase/auth';
 import { getFirestore, type Firestore } from 'firebase/firestore';
 import { getStorage, type FirebaseStorage } from 'firebase/storage';
+import { getAnalytics, type Analytics } from 'firebase/analytics';
 
 /**
  * Firebase konfigurace
  * Priorita: env variables > hardcoded config
  */
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyCNTmfg7r1hf1SFnJhXZSV0vejWWJB2oew",
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "mst-marty-solar-2025.firebaseapp.com",
-  databaseURL: import.meta.env.VITE_FIREBASE_DATABASE_URL || "https://mst-marty-solar-2025-default-rtdb.europe-west1.firebasedatabase.app",
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "mst-marty-solar-2025",
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "mst-marty-solar-2025.firebasestorage.app",
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "706935785372",
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:706935785372:web:29cc175f3148cc5de2ea59",
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyCVaZXH9yh_U8S_Yxew1OFNlsleuinq3GI",
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "fveapp.firebaseapp.com",
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "fveapp",
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "fveapp.firebasestorage.app",
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "141495074004",
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:141495074004:web:d73df32873ec45215fcf41",
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || "G-8B0P7Q11PB"
 };
 
 /**
@@ -31,6 +32,7 @@ let app: FirebaseApp | null = null;
 let auth: Auth | null = null;
 let firestore: Firestore | null = null;
 let storage: FirebaseStorage | null = null;
+let analytics: Analytics | null = null;
 
 /**
  * Kontrola zda je Firebase nakonfigurován
@@ -106,6 +108,16 @@ export function getFirebaseStorage(): FirebaseStorage {
     storage = getStorage(getFirebaseApp());
   }
   return storage;
+}
+
+/**
+ * Získat Analytics instanci
+ */
+export function getFirebaseAnalytics(): Analytics | null {
+  if (typeof window !== 'undefined' && !analytics) {
+    analytics = getAnalytics(getFirebaseApp());
+  }
+  return analytics;
 }
 
 /**
