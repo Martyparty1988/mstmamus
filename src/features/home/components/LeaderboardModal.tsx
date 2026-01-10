@@ -16,7 +16,7 @@ import {
     LoadingScreen,
     EmptyState,
 } from '../../../shared';
-import { useLeaderboard, type LeaderboardItem } from '../../../application/hooks/useLeaderboardData';
+import { useLeaderboard, type LeaderboardItem } from '../../../application';
 
 /**
  * Props

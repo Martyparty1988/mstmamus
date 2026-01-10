@@ -269,8 +269,8 @@ export function useFieldMap(projectId: string): UseFieldMapReturn {
         workType,
         status: WORK_STATUS.completed,
         notes: notes || undefined,
-        userId: user?.id || undefined,
-        workerName: user?.name || undefined,
+        userId: user?.id ?? undefined,
+        workerName: user?.name ?? undefined,
       });
 
       // Update size if needed

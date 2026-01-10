@@ -23,7 +23,7 @@ export interface HomeScreenProps {
   onNavigateToWork?: () => void;
 }
 
-import { useDashboardStats } from '../../application/hooks/useDashboardData';
+import { useDashboardStats } from '../../application';
 
 /**
  * HomeScreen Component

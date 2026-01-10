@@ -1,0 +1,1 @@
+src/features/home/components/LeaderboardModal.tsx(19,31): error TS2305: Module '"../../../application"' has no exported member 'LeaderboardItem'.

@@ -89,7 +89,9 @@ export {
   type UseAsyncReturn,
   type UseAsyncOptions,
   useDashboardStats,
+  type DashboardStats,
   useLeaderboard,
+  type LeaderboardItem,
 } from './hooks';
 
 // Mappers (pro případné custom použití)

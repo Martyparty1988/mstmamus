@@ -1,0 +1,6 @@
+
+> mst-app@0.1.0 build
+> tsc && vite build
+
+src/features/home/components/LeaderboardModal.tsx(19,54): error TS2307: Cannot find module '../../../application/hooks/useLeaderboardData' or its corresponding type declarations.
+src/features/home/HomeScreen.tsx(26,35): error TS2307: Cannot find module '../../application/hooks/useDashboardData' or its corresponding type declarations.
