@@ -104,6 +104,7 @@ export function ProjectFormScreen({
         location: p.location ?? '',
         gridRows: p.gridRows,
         gridColumns: p.gridColumns,
+        tableList: '', // tableList is required by FormState but not available in ProjectDetailVM
       });
     }
   }, [isEditing, activeProject.data]);
