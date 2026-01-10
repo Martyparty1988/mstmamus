@@ -2,7 +2,7 @@
  * MST Firebase Configuration
  * 
  * Centrální konfigurace Firebase služeb.
- * Projekt: vykazy-prace
+ * Projekt: fveapp
  */
 
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
@@ -13,16 +13,16 @@ import { getAnalytics, type Analytics } from 'firebase/analytics';
 
 /**
  * Firebase konfigurace
- * Priorita: env variables > hardcoded config
+ * Používá projekt fveapp
  */
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyDcE-klbgLBaPDA-RPPF4oYlrSr36nk9XM",
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "vykazy-prace.firebaseapp.com",
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "vykazy-prace",
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "vykazy-prace.firebasestorage.app",
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "513316043274",
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:513316043274:web:2d958423630cdd8aa4fdf3",
-  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || "G-6V42YCLH72"
+  apiKey: "AIzaSyCVaZXH9yh_U8S_Yxew1OFNlsleuinq3GI",
+  authDomain: "fveapp.firebaseapp.com",
+  projectId: "fveapp",
+  storageBucket: "fveapp.firebasestorage.app",
+  messagingSenderId: "141495074004",
+  appId: "1:141495074004:web:d73df32873ec45215fcf41",
+  measurementId: "G-8B0P7Q11PB"
 };
 
 /**
@@ -50,7 +50,7 @@ export function isFirebaseConfigured(): boolean {
  */
 export function initializeFirebase(): FirebaseApp {
   if (!isFirebaseConfigured()) {
-    console.warn('[Firebase] Not configured. Set VITE_FIREBASE_* env variables.');
+    console.warn('[Firebase] Not configured.');
     throw new Error('Firebase not configured');
   }
 
