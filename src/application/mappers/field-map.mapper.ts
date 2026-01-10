@@ -43,7 +43,7 @@ export function mapTableToCell(
     column: table.position?.column,
     label: table.label ?? (table.position ? generateTableLabel(table.position.row, table.position.column) : table.id),
     size: table.size,
-    sizeLabel: TABLE_SIZE_LABELS[table.size],
+    sizeLabel: table.size ? TABLE_SIZE_LABELS[table.size] : '?',
     status,
     statusColor: WORK_STATUS_COLORS[status],
     isSelected,

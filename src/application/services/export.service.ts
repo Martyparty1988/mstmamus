@@ -41,7 +41,7 @@ export const exportService = {
                 table.id,
                 (table.position?.row ?? '-').toString(),
                 (table.position?.column ?? '-').toString(),
-                table.size,
+                table.size ?? '?',
                 WORK_STATUS_LABELS[table.workState.status],
                 table.calculated.strings.toString(),
                 table.calculated.panels.toString(),

@@ -27,7 +27,7 @@ export interface Table {
   readonly id: string;
   readonly projectId: string;
   readonly position?: TablePosition;
-  readonly size: TableSize;
+  readonly size: TableSize | null;
   readonly label?: string;
   readonly createdAt: number;
   readonly updatedAt: number;
@@ -72,7 +72,7 @@ export interface TableWithWorkState extends TableWithCalculations {
 export interface CreateTableDto {
   readonly projectId: string;
   readonly position?: TablePosition;
-  readonly size: TableSize;
+  readonly size: TableSize | null;
   readonly label?: string;
 }
 
@@ -80,6 +80,6 @@ export interface CreateTableDto {
  * DTO pro update stolu
  */
 export interface UpdateTableDto {
-  readonly size?: TableSize;
+  readonly size?: TableSize | null;
   readonly label?: string;
 }

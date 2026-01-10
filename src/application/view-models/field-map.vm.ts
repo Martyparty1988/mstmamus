@@ -15,7 +15,7 @@ export interface TableCellVM {
   readonly row?: number;
   readonly column?: number;
   readonly label: string;
-  readonly size: TableSize;
+  readonly size: TableSize | null;
   readonly sizeLabel: string;
   readonly status: WorkStatus;
   readonly statusColor: string;
@@ -27,19 +27,17 @@ export interface TableCellVM {
 }
 
 /**
- * View model pro celou FieldMap
+ * View model pro souhrn výběru
  */
-export interface FieldMapVM {
-  readonly projectId: string;
-  readonly projectName: string;
-  readonly rows: number;
-  readonly columns: number;
-  readonly tables: readonly TableCellVM[];
-  readonly statistics: FieldMapStatisticsVM;
+export interface SelectionSummaryVM {
+  readonly tableCount: number;
+  readonly totalStrings: number;
+  readonly totalPanels: number;
+  readonly totalKwp: string;
 }
 
 /**
- * View model pro statistiky v FieldMap
+ * View model pro statistiky FieldMap
  */
 export interface FieldMapStatisticsVM {
   readonly totalTables: number;
@@ -51,7 +49,7 @@ export interface FieldMapStatisticsVM {
 }
 
 /**
- * View model pro selection state
+ * View model pro výběr stolů
  */
 export interface FieldMapSelectionVM {
   readonly selectedIds: readonly string[];
@@ -63,21 +61,21 @@ export interface FieldMapSelectionVM {
 }
 
 /**
- * Souhrn vybraných stolů
+ * Hlavní view model pro FieldMap
  */
-export interface SelectionSummaryVM {
-  readonly tableCount: number;
-  readonly totalStrings: number;
-  readonly totalPanels: number;
-  readonly totalKwp: string;
+export interface FieldMapVM {
+  readonly projectId: string;
+  readonly projectName: string;
+  readonly rows: number;
+  readonly columns: number;
+  readonly tables: readonly TableCellVM[];
+  readonly statistics: FieldMapStatisticsVM;
 }
 
-/**
- * View model pro bottom sheet (potvrzení práce)
- */
 export interface WorkConfirmationSheetVM {
   readonly isOpen: boolean;
   readonly selectedTables: readonly TableCellVM[];
+  readonly tablesWithoutSize: readonly string[]; // IDs of tables needing size assignment
   readonly summary: SelectionSummaryVM;
   readonly workType: WorkType;
   readonly notes: string;
@@ -87,7 +85,7 @@ export interface WorkConfirmationSheetVM {
 /**
  * Default hodnoty pro work confirmation
  */
-export const DEFAULT_WORK_CONFIRMATION: Omit<WorkConfirmationSheetVM, 'selectedTables' | 'summary'> = {
+export const DEFAULT_WORK_CONFIRMATION: Omit<WorkConfirmationSheetVM, 'selectedTables' | 'summary' | 'tablesWithoutSize'> = {
   isOpen: false,
   workType: 'installation',
   notes: '',

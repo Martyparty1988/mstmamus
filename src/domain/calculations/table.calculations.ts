@@ -39,11 +39,17 @@ export function calculateKwpFromPanels(panels: number, kwpPerPanel: number = KWP
 
 /**
  * Vypočítá všechny hodnoty pro stůl na základě jeho velikosti
+ * Pokud je velikost neznámá (null), vrátí nuly
  */
 export function calculateTableValues(
-  size: TableSize,
+  size: TableSize | null,
   params?: { panelsPerString?: number; panelWp?: number }
 ): TableCalculatedValues {
+  // Pokud velikost není známá, vrátíme nuly
+  if (size === null) {
+    return { strings: 0, panels: 0, kwp: 0 };
+  }
+
   const strings = calculateStringsForSize(size);
   // Pokud mame Wp (napr 550), prevedeme na kWp (0.55). Default je KWP_PER_PANEL (napr 0.55)
   const kwpPerPanel = params?.panelWp ? params.panelWp / 1000 : KWP_PER_PANEL;

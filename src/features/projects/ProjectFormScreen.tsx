@@ -45,6 +45,7 @@ interface FormState {
   gridCells: GridCell[];
   panelWp: string;
   panelsPerString: string;
+  tableList: string;
 }
 
 /**
@@ -87,6 +88,7 @@ export function ProjectFormScreen({
     gridCells: [],
     panelWp: '550',
     panelsPerString: '18',
+    tableList: '',
   });
 
   const [errors, setErrors] = useState<FormErrors>({});
@@ -115,6 +117,7 @@ export function ProjectFormScreen({
         // But since positions are persisted, we can try to reconstruct it.
         // For now, let's leave it empty as re-editing grid layout for active project is complex.
         // Maybe show warning that layout editing resets progress?
+        tableList: '', // Not editable when editing
       });
     }
   }, [isEditing, activeProject.data]);
@@ -137,8 +140,8 @@ export function ProjectFormScreen({
       newErrors.name = 'Vyplňte název projektu';
     }
 
-    if (form.gridCells.length === 0) {
-      newErrors.grid = 'Nakreslete alespoň jeden stůl do mapy';
+    if (form.gridCells.length === 0 && !form.tableList.trim()) {
+      newErrors.grid = 'Nakreslete stoly do mapy nebo vložte seznam stolů';
     }
 
     return newErrors;
@@ -213,20 +216,56 @@ export function ProjectFormScreen({
         },
       });
     } else {
-      // Create with tables from grid
-      const tables = form.gridCells.map(cell => {
-        // Generate ID based on row/col: R01-P05 for Row 1, Position 5
-        const rowStr = (cell.row + 1).toString().padStart(2, '0');
-        const colStr = (cell.col + 1).toString().padStart(2, '0');
-        const id = `R${rowStr}-P${colStr}`;
+      // Create with tables from grid OR list
+      let tables: any[] = [];
 
-        return {
-          projectId: '', // Will be assigned by repo/service
-          id: id,
-          size: cell.size === 'L' ? 'large' : (cell.size === 'M' ? 'medium' : 'small'),
-          position: { row: cell.row, column: cell.col },
-        };
-      });
+      if (form.tableList.trim()) {
+        // Parse from text list
+        tables = form.tableList.split('\n')
+          .map(line => line.trim())
+          .filter(line => line.length > 0)
+          .map(line => {
+            // Match ID and Size
+            // Formats: "2E75-1", "2E75-1 S", "2E75-1:L"
+            const parts = line.split(/[:\s]+/);
+            // If last part is S/M/L, it's size. Otherwise everything is ID.
+            const lastPart = parts[parts.length - 1]?.toUpperCase();
+            let size: 'small' | 'medium' | 'large' | null = null;
+            let id = line;
+
+            if (['S', 'M', 'L'].includes(lastPart)) {
+              if (lastPart === 'S') size = 'small';
+              if (lastPart === 'M') size = 'medium';
+              if (lastPart === 'L') size = 'large';
+              // Remove size from ID
+              const idParts = parts.slice(0, parts.length - 1);
+              id = idParts.join(' '); // Rejoin remaining parts? Or just take first?
+              // Safer: Regex replacement
+              id = line.replace(/[:\s]+[SMLsml]$/, '').trim();
+            }
+
+            return {
+              projectId: '',
+              id: id,
+              size: size,
+              label: id,
+            };
+          });
+      } else {
+        // Parse from grid
+        tables = form.gridCells.map(cell => {
+          const rowStr = (cell.row + 1).toString().padStart(2, '0');
+          const colStr = (cell.col + 1).toString().padStart(2, '0');
+          const id = `R${rowStr}-P${colStr}`;
+
+          return {
+            projectId: '',
+            id: id,
+            size: cell.size === 'L' ? 'large' : (cell.size === 'M' ? 'medium' : 'small'),
+            position: { row: cell.row, column: cell.col },
+          };
+        });
+      }
 
       const dto: CreateProjectDto = {
         name: form.name.trim(),
@@ -240,7 +279,7 @@ export function ProjectFormScreen({
           panelWp: parseInt(form.panelWp) || 550,
           panelsPerString: parseInt(form.panelsPerString) || 18,
         },
-        tables: tables as any,
+        tables: tables,
       };
 
       await createProject(dto, {
@@ -362,6 +401,25 @@ export function ProjectFormScreen({
                 value={form.gridCells}
                 onChange={(cells) => setForm(prev => ({ ...prev, gridCells: cells }))}
               />
+            </Card>
+          </Section>
+
+          {/* Bulk Import */}
+          <Section title="Import stolů (alternativní)" className="mt-6">
+            <Card variant="glass" padding="lg">
+              <TextArea
+                label="Seznam stolů (text)"
+                placeholder={`2E75-1\n2E75-2 S\n2E75-3:L`}
+                value={form.tableList}
+                onChange={(e) => handleChange('tableList', e.target.value)}
+                variant="solid"
+                rows={6}
+              />
+              <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                Můžete vložit seznam stolů místo kreslení do mapy.
+                <br />
+                Formát: ID [velikost S/M/L]. Pokud velikost neuvedete, bude "neznámá".
+              </p>
             </Card>
           </Section>
 

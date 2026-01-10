@@ -16,6 +16,7 @@ import {
   getTableRepository,
   getWorkRecordRepository,
 } from '../../data';
+import type { TableSize } from '../../domain'; // Add TableSize import
 import { useAuth } from '../../features/auth/AuthContext';
 import type { WorkType, TableWithWorkState } from '../../domain';
 import { WORK_STATUS } from '../../domain';
@@ -72,7 +73,7 @@ export interface UseFieldMapReturn {
   readonly setNotes: (notes: string) => void;
 
   // Submit action (jediný zápis dat)
-  readonly submitWork: () => Promise<void>;
+  readonly submitWork: (selectedSize?: TableSize) => Promise<void>;
 
   // Refresh
   readonly refresh: () => Promise<void>;
@@ -176,9 +177,14 @@ export function useFieldMap(projectId: string): UseFieldMapReturn {
       tables.filter((t) => selectedIds.has(t.id))
     );
 
+    const tablesWithoutSize = tables
+      .filter((t) => selectedIds.has(t.id) && !t.size)
+      .map((t) => t.id);
+
     return {
       isOpen: isSheetOpen,
       selectedTables,
+      tablesWithoutSize,
       summary,
       workType,
       notes,
@@ -187,6 +193,7 @@ export function useFieldMap(projectId: string): UseFieldMapReturn {
   }, [tables, selectedIds, isSheetOpen, workType, notes, submitMutation.isLoading]);
 
   // === SELECTION ACTIONS (pouze UI stav) ===
+
 
   const selectTable = useCallback((tableId: string) => {
     setSelectedIds((prev) => new Set([...prev, tableId]));
@@ -250,7 +257,7 @@ export function useFieldMap(projectId: string): UseFieldMapReturn {
 
   // === SUBMIT (jediný zápis dat) ===
 
-  const submitWork = useCallback(async () => {
+  const submitWork = useCallback(async (selectedSize?: TableSize) => {
     if (selectedIds.size === 0) return;
 
     setSubmitMutation({ isLoading: true, error: null });
@@ -265,6 +272,14 @@ export function useFieldMap(projectId: string): UseFieldMapReturn {
         userId: user?.id || undefined,
         workerName: user?.name || undefined,
       });
+
+      // Update size if needed
+      if (selectedSize) {
+        const tablesToUpdate = tables.filter(t => selectedIds.has(t.id) && !t.size);
+        if (tablesToUpdate.length > 0) {
+          await Promise.all(tablesToUpdate.map(t => tableRepo.updateTable(t.id, { size: selectedSize })));
+        }
+      }
 
       if (!result.success) {
         setSubmitMutation({ isLoading: false, error: result.error.message });

@@ -27,7 +27,7 @@ import {
 } from '../../../shared';
 import type { WorkConfirmationSheetVM } from '../../../application';
 import { WORK_TYPE_LABELS } from '../../../application';
-import type { WorkType } from '../../../domain';
+import type { WorkType, TableSize } from '../../../domain';
 
 /**
  * Props
@@ -74,13 +74,21 @@ export function WorkConfirmationSheet({
   submitError = null,
   submitSuccess = false,
 }: WorkConfirmationSheetProps) {
-  
+  const [selectedSize, setSelectedSize] = React.useState<TableSize | null>(null);
+
+  const hasMissingSize = sheet.tablesWithoutSize.length > 0;
+
   const handleSubmit = () => {
+    if (hasMissingSize && !selectedSize) {
+      hapticFeedback('light');
+      return;
+    }
     hapticFeedback('medium');
-    onSubmit();
+    (onSubmit as any)(selectedSize);
   };
 
   const handleClose = () => {
+    setSelectedSize(null);
     hapticFeedback('light');
     onClose();
   };
@@ -97,8 +105,8 @@ export function WorkConfirmationSheet({
       <BottomSheetHeader
         title="Potvrdit práci"
         leftAction={
-          <TextButton 
-            color="brand" 
+          <TextButton
+            color="brand"
             onClick={handleClose}
             disabled={isSubmitting}
           >
@@ -116,6 +124,44 @@ export function WorkConfirmationSheet({
             message="Práce byla úspěšně uložena!"
             className="mb-4"
           />
+        )}
+
+        {/* Missing Size Warning */}
+        {hasMissingSize && !submitSuccess && (
+          <div className="mb-6 p-4 rounded-ios-lg bg-ios-amber/10 border border-ios-amber/20">
+            <p className="text-ios-subhead font-semibold text-ios-amber mb-3">
+              Zjistit velikost stolu
+            </p>
+            <p className="text-ios-footnote text-ios-amber/90 mb-4">
+              U {sheet.tablesWithoutSize.length === 1 ? 'tohoto stolu' : 'těchto stolů'} není známa velikost. Prosím zvolte ji podle reality na místě:
+            </p>
+            <div className="flex gap-2">
+              <Button
+                variant={selectedSize === 'small' ? 'primary' : 'secondary'}
+                size="sm"
+                className="flex-1"
+                onClick={() => { hapticFeedback('light'); setSelectedSize('small'); }}
+              >
+                Small
+              </Button>
+              <Button
+                variant={selectedSize === 'medium' ? 'primary' : 'secondary'}
+                size="sm"
+                className="flex-1"
+                onClick={() => { hapticFeedback('light'); setSelectedSize('medium'); }}
+              >
+                Medium
+              </Button>
+              <Button
+                variant={selectedSize === 'large' ? 'primary' : 'secondary'}
+                size="sm"
+                className="flex-1"
+                onClick={() => { hapticFeedback('light'); setSelectedSize('large'); }}
+              >
+                Large
+              </Button>
+            </div>
+          </div>
         )}
 
         {/* Summary */}
@@ -179,7 +225,7 @@ export function WorkConfirmationSheet({
           fullWidth
           onClick={handleSubmit}
           loading={isSubmitting}
-          disabled={!sheet.canSubmit || isSubmitting}
+          disabled={!sheet.canSubmit || isSubmitting || (hasMissingSize && !selectedSize)}
         >
           {isSubmitting ? 'Ukládám...' : 'Potvrdit a uložit'}
         </Button>
