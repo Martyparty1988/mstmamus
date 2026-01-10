@@ -68,6 +68,21 @@ interface AppState {
  */
 function AppContent() {
   const { isAuthenticated, isLoading } = useAuth();
+  
+  // Get badges from notification context - MUST BE CALLED BEFORE CONDITIONAL RETURNS
+  const { badges } = useNotifications();
+
+  // Tab items with badges - MUST BE CALLED BEFORE CONDITIONAL RETURNS
+  const tabItemsWithBadges: TabItem[] = useMemo(() => {
+    return DEFAULT_TAB_ITEMS.map((item) => {
+      const badgeKey = item.id as keyof typeof badges;
+      return {
+        ...item,
+        badge: badges[badgeKey] ?? 0,
+      };
+    });
+  }, [badges]);
+
   const [state, setState] = useState<AppState>({
     activeTab: 'home',
     screen: { type: 'tab', tab: 'home' },
@@ -287,20 +302,6 @@ function AppContent() {
 
   // Determine if we should show tab bar
   const showTabBar = state.screen.type === 'tab';
-
-  // Get badges from notification context
-  const { badges } = useNotifications();
-
-  // Tab items with badges
-  const tabItemsWithBadges: TabItem[] = useMemo(() => {
-    return DEFAULT_TAB_ITEMS.map((item) => {
-      const badgeKey = item.id as keyof typeof badges;
-      return {
-        ...item,
-        badge: badges[badgeKey] ?? 0,
-      };
-    });
-  }, [badges]);
 
   return (
     <div className="h-full flex flex-col bg-slate-50 dark:bg-slate-950">
