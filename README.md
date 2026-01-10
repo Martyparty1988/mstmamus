@@ -15,7 +15,7 @@ npm run dev
 npm run build
 
 # Type check
-npm run typecheck
+npm run typecheck 
 ```
 
 ## 📱 Funkce
