@@ -20,6 +20,7 @@ import {
   LoadingScreen,
   ErrorState,
   IconButton,
+  Logo,
 } from '../../shared';
 import { useFieldMap } from '../../application';
 import {
@@ -134,16 +135,8 @@ export function FieldMapScreen({ projectId, onBack }: FieldMapScreenProps) {
     <Screen
       header={
         <ScreenHeader
-          title="Práce"
-          leftAction={
-            onBack && (
-              <IconButton
-                icon={<BackIcon />}
-                label="Zpět"
-                onClick={onBack}
-              />
-            )
-          }
+          leftLogo={<Logo className="w-8 h-8" />}
+          leftLogoText="Marty Solar Tracker"
           rightAction={
             <IconButton
               icon={<RefreshIcon />}
@@ -162,7 +155,7 @@ export function FieldMapScreen({ projectId, onBack }: FieldMapScreenProps) {
         />
       }
       // Přidáme padding bottom pokud je selection bar viditelný
-      className={selection.selectedCount > 0 ? 'pb-32' : ''}
+      className={selection.selectedCount > 0 ? 'pb-40' : ''}
     >
       <ScreenContent>
         {/* Stats header */}

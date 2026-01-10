@@ -128,60 +128,68 @@ export function WorkConfirmationSheet({
 
         {/* Missing Size Warning */}
         {hasMissingSize && !submitSuccess && (
-          <div className="mb-6 p-4 rounded-ios-lg bg-ios-amber/10 border border-ios-amber/20">
-            <p className="text-ios-subhead font-semibold text-ios-amber mb-3">
-              Zjistit velikost stolu
-            </p>
-            <p className="text-ios-footnote text-ios-amber/90 mb-4">
-              U {sheet.tablesWithoutSize.length === 1 ? 'tohoto stolu' : 'těchto stolů'} není známa velikost. Prosím zvolte ji podle reality na místě:
+          <div className="mb-6 p-5 rounded-2xl bg-warning-50/50 dark:bg-warning-900/10 border border-warning-200 dark:border-warning-800/30 animate-in zoom-in-95 duration-300">
+            <div className="flex items-center gap-2 mb-3">
+              <span className="text-xl">📏</span>
+              <p className="text-sm font-black text-warning-700 dark:text-warning-400 uppercase tracking-tight">
+                Chybějící velikost
+              </p>
+            </div>
+            <p className="text-xs text-warning-600 dark:text-warning-500/80 mb-5 font-medium leading-relaxed">
+              U {sheet.tablesWithoutSize.length === 1 ? 'tohoto stolu' : 'těchto stolů'} není známa velikost. Prosím zvolte ji podle reality:
             </p>
             <div className="flex gap-2">
               <Button
                 variant={selectedSize === 'small' ? 'primary' : 'secondary'}
                 size="sm"
-                className="flex-1"
+                className={`flex-1 font-bold rounded-xl transition-all ${selectedSize === 'small' ? 'shadow-lg shadow-brand-500/20' : ''}`}
                 onClick={() => { hapticFeedback('light'); setSelectedSize('small'); }}
               >
-                Small
+                Small (S)
               </Button>
               <Button
                 variant={selectedSize === 'medium' ? 'primary' : 'secondary'}
                 size="sm"
-                className="flex-1"
+                className={`flex-1 font-bold rounded-xl transition-all ${selectedSize === 'medium' ? 'shadow-lg shadow-brand-500/20' : ''}`}
                 onClick={() => { hapticFeedback('light'); setSelectedSize('medium'); }}
               >
-                Medium
+                Medium (M)
               </Button>
               <Button
                 variant={selectedSize === 'large' ? 'primary' : 'secondary'}
                 size="sm"
-                className="flex-1"
+                className={`flex-1 font-bold rounded-xl transition-all ${selectedSize === 'large' ? 'shadow-lg shadow-brand-500/20' : ''}`}
                 onClick={() => { hapticFeedback('light'); setSelectedSize('large'); }}
               >
-                Large
+                Large (L)
               </Button>
             </div>
           </div>
         )}
 
-        {/* Summary */}
-        <div className="bg-ios-gray-6 rounded-ios-lg p-4 mb-4">
-          <div className="grid grid-cols-2 gap-4">
+        {/* Summary Card */}
+        <div className="bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 rounded-3xl p-5 mb-6 shadow-inner">
+          <div className="grid grid-cols-2 gap-6">
             <SummaryItem
-              label="Stolů"
+              label="Počet stolů"
               value={sheet.summary.tableCount.toString()}
+              icon="🏠"
+            />
+            <SummaryItem
+              label="Celkem kWp"
+              value={sheet.summary.totalKwp}
+              icon="🔋"
+              color="text-brand-600 dark:text-brand-400"
             />
             <SummaryItem
               label="Stringů"
               value={sheet.summary.totalStrings.toString()}
+              icon="🧵"
             />
             <SummaryItem
               label="Panelů"
               value={sheet.summary.totalPanels.toString()}
-            />
-            <SummaryItem
-              label="kWp"
-              value={sheet.summary.totalKwp}
+              icon="☀️"
             />
           </div>
         </div>
@@ -237,11 +245,16 @@ export function WorkConfirmationSheet({
 /**
  * Summary item helper - čistá prezentační komponenta
  */
-function SummaryItem({ label, value }: { label: string; value: string }) {
+function SummaryItem({ label, value, icon, color = 'text-slate-900 dark:text-white' }: { label: string; value: string; icon?: string; color?: string }) {
   return (
-    <div>
-      <p className="text-ios-caption1 text-ios-gray">{label}</p>
-      <p className="text-ios-title3 font-semibold text-gray-900">{value}</p>
+    <div className="flex items-start gap-3">
+      <div className="w-8 h-8 rounded-lg bg-white dark:bg-slate-900 flex items-center justify-center text-sm shadow-sm border border-slate-100 dark:border-slate-800">
+        {icon}
+      </div>
+      <div>
+        <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">{label}</p>
+        <p className={`text-lg font-black tracking-tight ${color}`}>{value}</p>
+      </div>
     </div>
   );
 }

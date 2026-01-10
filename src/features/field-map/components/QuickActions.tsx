@@ -37,34 +37,37 @@ export function QuickActions({
   className = '',
 }: QuickActionsProps) {
   return (
-    <div className={`flex items-center gap-2 overflow-x-auto scrollbar-hide ${className}`}>
+    <div className={`flex items-center gap-2 overflow-x-auto scrollbar-hide py-1 ${className}`}>
       {/* Select all pending */}
       {pendingCount > 0 && !hasSelection && (
-        <Chip
-          onPress={onSelectAllPending}
-          leftIcon={<SelectAllIcon />}
+        <button
+          onClick={onSelectAllPending}
+          className="flex items-center gap-2 px-4 py-2 bg-brand-500/10 dark:bg-brand-500/20 text-brand-600 dark:text-brand-400 rounded-xl border border-brand-200 dark:border-brand-800/50 font-bold text-[10px] uppercase tracking-widest whitespace-nowrap active:scale-95 transition-all"
         >
+          <SelectAllIcon />
           Vybrat vše ({pendingCount})
-        </Chip>
+        </button>
       )}
 
       {/* Clear selection */}
       {hasSelection && (
-        <Chip
-          onPress={onClearSelection}
-          leftIcon={<ClearIcon />}
+        <button
+          onClick={onClearSelection}
+          className="flex items-center gap-2 px-4 py-2 bg-neutral-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 rounded-xl border border-slate-200 dark:border-slate-700 font-bold text-[10px] uppercase tracking-widest whitespace-nowrap active:scale-95 transition-all"
         >
+          <ClearIcon />
           Zrušit výběr
-        </Chip>
+        </button>
       )}
 
       {/* Refresh */}
-      <Chip
-        onPress={onRefresh}
-        leftIcon={<RefreshIcon />}
+      <button
+        onClick={onRefresh}
+        className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 rounded-xl border border-slate-100 dark:border-slate-800 font-bold text-[10px] uppercase tracking-widest whitespace-nowrap active:scale-95 transition-all"
       >
+        <RefreshIcon />
         Obnovit
-      </Chip>
+      </button>
     </div>
   );
 }

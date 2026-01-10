@@ -13,17 +13,17 @@ import React, { useMemo, useCallback } from 'react';
 export type CellStatus = 'pending' | 'in-progress' | 'completed' | 'skipped';
 
 const statusColors: Record<CellStatus, string> = {
-  'pending': 'bg-ios-gray-5',
-  'in-progress': 'bg-ios-yellow',
-  'completed': 'bg-ios-green',
-  'skipped': 'bg-ios-gray',
+  'pending': 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700',
+  'in-progress': 'bg-warning-50 dark:bg-warning-900/20 text-warning-600 dark:text-warning-400 border border-warning-200 dark:border-warning-800/50',
+  'completed': 'bg-success-500 text-white border border-success-600 shadow-lg shadow-success-500/20',
+  'skipped': 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400 border border-slate-300 dark:border-slate-600',
 };
 
 const statusSelectedColors: Record<CellStatus, string> = {
-  'pending': 'bg-ios-gray-4 ring-2 ring-ios-blue',
-  'in-progress': 'bg-yellow-400 ring-2 ring-ios-blue',
-  'completed': 'bg-green-400 ring-2 ring-ios-blue',
-  'skipped': 'bg-gray-400 ring-2 ring-ios-blue',
+  'pending': 'bg-brand-50 dark:bg-brand-900/30 text-brand-600 dark:text-brand-400 ring-2 ring-brand-500 border-transparent shadow-glass-glow',
+  'in-progress': 'bg-warning-100 dark:bg-warning-900/40 text-warning-700 dark:text-warning-300 ring-2 ring-brand-500 border-transparent shadow-glass-glow',
+  'completed': 'bg-success-400 text-white ring-2 ring-brand-500 border-transparent shadow-glass-glow-success',
+  'skipped': 'bg-slate-300 dark:bg-slate-600 text-slate-600 dark:text-slate-300 ring-2 ring-brand-500 border-transparent shadow-glass-glow',
 };
 
 /**
@@ -96,24 +96,30 @@ export function GridCell({
   return (
     <button
       type="button"
+      id={`table-cell-${id}`}
       onClick={handleClick}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchEnd}
       className={`
         flex items-center justify-center
-        rounded-ios
-        font-medium
-        transition-all duration-100
-        active:scale-95
+        rounded-xl
+        font-bold
+        transition-all duration-200
+        active:scale-90
+        hover:brightness-105 active:brightness-95
         ${sizeClasses[size]}
         ${colorClass}
         ${className}
+        ${isSelected ? 'scale-105 z-10' : 'hover:-translate-y-0.5'}
       `}
       aria-pressed={isSelected}
       aria-label={`Stůl ${label}, ${status}`}
     >
-      {label}
+      <span className="drop-shadow-sm">{label}</span>
+      {isSelected && (
+        <div className="absolute -top-1 -right-1 w-3 h-3 bg-brand-500 border-2 border-white dark:border-slate-900 rounded-full animate-bounce-in" />
+      )}
     </button>
   );
 }
@@ -230,8 +236,8 @@ export function GridLegend({ items, className = '' }: GridLegendProps) {
     <div className={`flex flex-wrap gap-3 ${className}`}>
       {items.map((item) => (
         <div key={item.status} className="flex items-center gap-1.5">
-          <div className={`w-3 h-3 rounded-sm ${statusColors[item.status]}`} />
-          <span className="text-ios-caption1 text-ios-gray">{item.label}</span>
+          <div className={`w-3 h-3 rounded-md ${statusColors[item.status]}`} />
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{item.label}</span>
         </div>
       ))}
     </div>

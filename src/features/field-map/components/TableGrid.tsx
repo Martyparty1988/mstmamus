@@ -151,14 +151,18 @@ export function TableGrid({
         {rows.map((row, idx) => {
           if (row.base === 'Seznam') return null; // Skip Auto-Layout here
           return (
-            <div key={idx} className="space-y-3">
-              <div className="flex items-center gap-2 px-1">
-                <div className="h-4 w-1 bg-brand-500 rounded-full" />
-                <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  Řada {row.base}
+            <div key={idx} className="space-y-4 animate-in fade-in slide-in-from-left-4 duration-500" style={{ animationDelay: `${idx * 100}ms` }}>
+              <div className="flex items-center gap-3 px-1">
+                <div className="h-6 w-1 rounded-full bg-gradient-to-b from-brand-500 to-accent-500 shadow-sm" />
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
+                  Řada <span className="text-brand-600 dark:text-brand-400">{row.base}</span>
                 </h3>
+                <div className="h-[1px] flex-1 bg-slate-100 dark:bg-slate-800" />
+                <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest bg-slate-50 dark:bg-slate-900/50 px-2 py-0.5 rounded-md border border-slate-100 dark:border-slate-800">
+                  {row.tables.length} stolů
+                </span>
               </div>
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-4 p-1">
                 {row.tables.map(table => renderCell(table))}
               </div>
             </div>
@@ -167,16 +171,16 @@ export function TableGrid({
 
         {/* Auto-Layout Section (Seznam) */}
         {rows.find(r => r.base === 'Seznam') && (
-          <div className="space-y-4 pt-2 animate-slide-in-bottom">
+          <div className="space-y-4 pt-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
             <div className="flex items-center justify-between px-1">
-              <div className="flex items-center gap-2">
-                <div className="h-4 w-1 bg-accent-500 rounded-full" />
-                <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  Ostatní stoly
+              <div className="flex items-center gap-3">
+                <div className="h-6 w-1 rounded-full bg-gradient-to-b from-accent-500 to-brand-500 shadow-sm" />
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
+                  Ostatní stoly <span className="text-xs font-medium text-slate-400 ml-1">(Seznam)</span>
                 </h3>
               </div>
-              <span className="text-xs font-medium text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">
-                {rows.find(r => r.base === 'Seznam')?.tables.length}
+              <span className="text-[10px] font-bold text-accent-600 dark:text-accent-400 uppercase tracking-widest bg-accent-50 dark:bg-accent-900/30 px-2 py-0.5 rounded-md border border-accent-100 dark:border-accent-800">
+                {rows.find(r => r.base === 'Seznam')?.tables.length} celkem
               </span>
             </div>
 

@@ -23,12 +23,12 @@ export const TABLE_SIZE_TO_STRINGS = {
 /**
  * Výchozí počet panelů na string (globální default, pokud není v projektu)
  */
-export const PANELS_PER_STRING = 18;
+export const PANELS_PER_STRING = 28;
 
 /**
  * Výchozí kWp na panel (globální default, pokud není v projektu)
  */
-export const KWP_PER_PANEL = 0.55; // 550 Wp
+export const KWP_PER_PANEL = 0.705; // 705 Wp
 
 /**
  * Typy velikostí stolů

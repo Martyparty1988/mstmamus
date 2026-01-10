@@ -24,6 +24,7 @@ export interface HomeScreenProps {
 }
 
 import { useDashboardStats } from '../../application';
+import { Logo } from '../../shared';
 
 /**
  * HomeScreen Component
@@ -41,17 +42,20 @@ export function HomeScreen({
     <Screen
       header={
         <ScreenHeader
-          title="MST"
-          largeTitle
+          leftLogo={<Logo className="w-8 h-8" />}
           rightAction={
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setShowLeaderboard(true)}
+                title="Žebříček"
                 className="w-10 h-10 rounded-xl bg-white/50 dark:bg-slate-800/50 backdrop-blur flex items-center justify-center tap-bounce hover:bg-white/70 dark:hover:bg-slate-800/70 transition-colors"
               >
                 <div className="text-lg">🏆</div>
               </button>
-              <button className="w-10 h-10 rounded-xl bg-white/50 dark:bg-slate-800/50 backdrop-blur flex items-center justify-center tap-bounce hover:bg-white/70 dark:hover:bg-slate-800/70 transition-colors">
+              <button
+                title="Oznámení"
+                className="w-10 h-10 rounded-xl bg-white/50 dark:bg-slate-800/50 backdrop-blur flex items-center justify-center tap-bounce hover:bg-white/70 dark:hover:bg-slate-800/70 transition-colors"
+              >
                 <BellIcon className="w-5 h-5 text-slate-600 dark:text-slate-300" />
               </button>
             </div>

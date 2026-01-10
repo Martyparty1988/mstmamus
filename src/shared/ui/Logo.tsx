@@ -34,12 +34,15 @@ export function Logo({ className = "w-8 h-8", showText = true }: { className?: s
 
             {showText && (
                 <div className="flex flex-col">
-                    <span className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-slate-900 to-slate-700 dark:from-white dark:to-slate-300">
-                        MST
-                    </span>
-                    <span className="text-[10px] font-medium tracking-widest text-brand-600 dark:text-brand-400 uppercase">
-                        Solar Tech
-                    </span>
+                    <div className="flex items-center gap-2">
+                        <span className="text-2xl font-black bg-clip-text text-transparent bg-gradient-to-r from-slate-900 via-brand-600 to-slate-900 dark:from-white dark:via-brand-400 dark:to-white tracking-tighter">
+                            MST
+                        </span>
+                        <div className="h-4 w-[2px] bg-slate-200 dark:bg-slate-700 rotate-[20deg]" />
+                        <span className="text-sm font-bold text-slate-600 dark:text-slate-400 tracking-tight">
+                            Marty Solar Tracker
+                        </span>
+                    </div>
                 </div>
             )}
         </div>

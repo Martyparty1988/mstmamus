@@ -59,6 +59,8 @@ export interface ScreenHeaderProps {
   transparent?: boolean;
   leftAction?: React.ReactNode;
   rightAction?: React.ReactNode;
+  leftLogo?: React.ReactNode; // Added leftLogo
+  leftLogoText?: string; // Added leftLogoText
   className?: string;
 }
 
@@ -69,14 +71,16 @@ export function ScreenHeader({
   transparent = false,
   leftAction,
   rightAction,
+  leftLogo,
+  leftLogoText,
   className = '',
 }: ScreenHeaderProps) {
   return (
     <header
       className={`
         safe-area-top
-        ${transparent 
-          ? 'bg-transparent' 
+        ${transparent
+          ? 'bg-transparent'
           : 'glass-panel'
         }
         ${className}
@@ -84,9 +88,22 @@ export function ScreenHeader({
     >
       {/* Navigation bar */}
       <div className="h-14 px-4 flex items-center justify-between">
-        {/* Left action */}
-        <div className="w-16 flex justify-start">
-          {leftAction}
+        {/* Left action / Logo */}
+        <div className="w-auto flex justify-start items-center gap-2">
+          {leftLogo ? (
+            <div className="flex items-center gap-2">
+              {leftLogo}
+              {leftLogoText && (
+                <span className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tighter leading-none">
+                  {leftLogoText}
+                </span>
+              )}
+            </div>
+          ) : (
+            <div className="w-16">
+              {leftAction}
+            </div>
+          )}
         </div>
 
         {/* Center title (small) */}
@@ -160,8 +177,8 @@ export function ScreenFooter({
     <footer
       className={`
         safe-area-bottom px-4 py-3
-        ${transparent 
-          ? 'bg-transparent' 
+        ${transparent
+          ? 'bg-transparent'
           : 'glass-panel border-t border-b-0'
         }
         ${className}
