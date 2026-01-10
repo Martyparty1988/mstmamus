@@ -2,7 +2,7 @@
  * MST Firebase Configuration
  * 
  * Centrální konfigurace Firebase služeb.
- * Projekt: fveapp
+ * Projekt: vykazy-prace
  */
 
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
@@ -16,13 +16,13 @@ import { getAnalytics, type Analytics } from 'firebase/analytics';
  * Priorita: env variables > hardcoded config
  */
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyCVaZXH9yh_U8S_Yxew1OFNlsleuinq3GI",
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "fveapp.firebaseapp.com",
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "fveapp",
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "fveapp.firebasestorage.app",
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "141495074004",
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:141495074004:web:d73df32873ec45215fcf41",
-  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || "G-8B0P7Q11PB"
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyDcE-klbgLBaPDA-RPPF4oYlrSr36nk9XM",
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "vykazy-prace.firebaseapp.com",
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "vykazy-prace",
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "vykazy-prace.firebasestorage.app",
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "513316043274",
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:513316043274:web:2d958423630cdd8aa4fdf3",
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || "G-6V42YCLH72"
 };
 
 /**

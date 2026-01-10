@@ -169,14 +169,16 @@ export function AuthProvider({ children, skipAuth = false }: AuthProviderProps) 
 
     try {
       const user = await authService.signInWithGoogle();
-      setState({
-        isAuthenticated: true,
-        isLoading: false,
-        user,
-        error: null,
-      });
+      if (user) {
+        setState({
+          isAuthenticated: true,
+          isLoading: false,
+          user,
+          error: null,
+        });
+      }
     } catch (error: any) {
-      // Ignorovat REDIRECT_STARTED - to není chyba
+      // Ignorovat REDIRECT_STARTED - to není chyba, stav zůstane v isLoading
       if (error.message === 'REDIRECT_STARTED') {
         return;
       }
