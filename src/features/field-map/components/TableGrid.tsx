@@ -10,7 +10,7 @@
  * - Žádné výpočty
  */
 
-import React, { useCallback, useRef } from 'react';
+import React, { useCallback, useRef, useMemo } from 'react';
 import { 
   Grid, 
   GridCell, 
@@ -59,7 +59,7 @@ function mapWorkStatusToCellStatus(status: string): CellStatus {
 }
 
 /**
- * TableGrid Component
+ * TableGrid Component (Variant C)
  */
 export function TableGrid({
   tables,
@@ -91,6 +91,28 @@ export function TableGrid({
     [onTablePress, onTableLongPress]
   );
 
+  // Seskupení stolů podle řad (BASE) pro Variantu C
+  const rows = useMemo(() => {
+    const groups: Record<number, TableCellVM[]> = {};
+    tables.forEach(table => {
+      if (!groups[table.row]) {
+        groups[table.row] = [];
+      }
+      groups[table.row].push(table);
+    });
+    
+    // Seřazení řad podle indexu a stolů v řadě podle sloupce
+    return Object.keys(groups)
+      .map(Number)
+      .sort((a, b) => a - b)
+      .map(rowIndex => {
+        const rowTables = groups[rowIndex].sort((a, b) => a.column - b.column);
+        // Získání BASE z labelu (např. "2E60-3" -> "2E60")
+        const base = rowTables[0]?.label.split('-')[0] || `Řada ${rowIndex + 1}`;
+        return { base, tables: rowTables };
+      });
+  }, [tables]);
+
   return (
     <div className={`relative ${className}`}>
       {/* Legend */}
@@ -100,20 +122,30 @@ export function TableGrid({
         </div>
       )}
 
-      {/* Grid container with iOS-style scroll */}
+      {/* Rows container */}
       <div 
         ref={containerRef}
-        className="overflow-auto scrollbar-hide -mx-4 px-4 pb-4"
+        className="space-y-6 overflow-auto scrollbar-hide -mx-4 px-4 pb-4"
         style={{
           WebkitOverflowScrolling: 'touch',
         }}
       >
-        <Grid
-          items={tables}
-          columns={columns}
-          renderCell={renderCell}
-          gap="sm"
-        />
+        {rows.map((row, idx) => (
+          <div key={idx} className="space-y-2">
+            <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider px-1">
+              Řada {row.base}
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              {row.tables.map(table => renderCell(table))}
+            </div>
+          </div>
+        ))}
+        
+        {rows.length === 0 && !isLoading && (
+          <div className="py-12 text-center">
+            <p className="text-slate-400">Žádné stoly k zobrazení</p>
+          </div>
+        )}
       </div>
 
       {/* Loading overlay */}

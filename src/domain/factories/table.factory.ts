@@ -150,7 +150,9 @@ export function generateTableLabel(row: number, column: number): string {
 }
 
 /**
- * Parser seznamu stolů z textového vstupu
+ * Parser seznamu stolů z textového vstupu (Variant C)
+ * Formát: <BASE>-<INDEX> <SIZE>
+ * Např: 2E60-3 L
  */
 export function parseTableList(input: string): { tables: Partial<Table>[]; errors: string[] } {
   const lines = input
@@ -161,30 +163,67 @@ export function parseTableList(input: string): { tables: Partial<Table>[]; error
   const tables: Partial<Table>[] = [];
   const errors: string[] = [];
 
+  // Pomocná mapa pro seskupení podle BASE
+  const groups: Record<string, { base: string; num: number; index: number; size: string; original: string }[]> = {};
+
   for (const line of lines) {
     const norm = line.replace(/\s+/g, ' ').trim();
-    const match = norm.match(/^([A-Za-z0-9\-]+)(?:[ :](S|M|L))?$/);
+    // Match: (2E)(60)-(3) (L)
+    const match = norm.match(/^(([A-Za-z0-9]+)([0-9]+))-([0-9]+)\s+(S|M|L)$/i);
 
     if (!match) {
-      errors.push(`Neplatný řádek: '${line}'. Použij formát '2E76-3 L' nebo '2E76-3:L'.`);
+      errors.push(`Neplatný formát: '${line}'. Použij např. '2E60-3 L'.`);
       continue;
     }
 
-    const [, id, sizeRaw] = match;
-    const size = sizeRaw
-      ? sizeRaw === 'S'
-        ? 'small'
-        : sizeRaw === 'M'
-        ? 'medium'
-        : 'large'
-      : null;
+    const [, base, prefix, numStr, indexStr, sizeRaw] = match;
+    const num = parseInt(numStr, 10);
+    const index = parseInt(indexStr, 10);
+    const size = sizeRaw.toUpperCase() === 'S' ? 'small' : sizeRaw.toUpperCase() === 'M' ? 'medium' : 'large';
 
-    tables.push({
-      id,
-      size: size as any,
-      position: null as any,
-    });
+    if (!groups[base]) {
+      groups[base] = [];
+    }
+
+    groups[base].push({ base, num, index, size, original: norm });
   }
+
+  if (errors.length > 0) {
+    return { tables: [], errors };
+  }
+
+  // Seřazení řad (BASE)
+  // 1) Sekce (prefix): 2E -> 3E
+  // 2) Číslo (num): 37 -> 98
+  const sortedBases = Object.keys(groups).sort((a, b) => {
+    const matchA = a.match(/^([A-Za-z0-9]+?)([0-9]+)$/);
+    const matchB = b.match(/^([A-Za-z0-9]+?)([0-9]+)$/);
+    
+    if (matchA && matchB) {
+      const [, prefA, numA] = matchA;
+      const [, prefB, numB] = matchB;
+      
+      if (prefA !== prefB) return prefA.localeCompare(prefB);
+      return parseInt(numA, 10) - parseInt(numB, 10);
+    }
+    return a.localeCompare(b);
+  });
+
+  // Generování výsledných stolů s pozicemi
+  sortedBases.forEach((base, rowIndex) => {
+    const rowItems = groups[base];
+    // Sloty vždy: 3 -> 2 -> 1 (sestupně podle indexu)
+    rowItems.sort((a, b) => b.index - a.index);
+
+    rowItems.forEach((item, colIndex) => {
+      tables.push({
+        id: `${item.base}-${item.index}`,
+        label: `${item.base}-${item.index}`,
+        size: item.size as any,
+        position: { row: rowIndex, column: colIndex },
+      });
+    });
+  });
 
   return { tables, errors };
 }

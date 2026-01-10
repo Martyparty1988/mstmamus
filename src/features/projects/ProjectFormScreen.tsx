@@ -130,10 +130,10 @@ export function ProjectFormScreen({
       newErrors.tableList = tableErrors[0];
     }
 
+    // Pokud není vyplněn seznam stolů, kontrolujeme grid
     if (tables.length === 0) {
-      // Pokud žádný validní stůl, teprve pak kontroluj grid
       if (form.gridRows < 1 || form.gridColumns < 1) {
-        newErrors.grid = 'Vyplňte alespoň 1 validní stůl nebo grid';
+        newErrors.grid = 'Zadejte seznam stolů nebo nastavte grid';
       }
     }
 
@@ -200,13 +200,22 @@ export function ProjectFormScreen({
       });
     } else {
       // Create
+      // Výpočet gridu pro seznam stolů
+      let rows = form.gridRows;
+      let cols = form.gridColumns;
+
+      if (tables.length > 0) {
+        rows = Math.max(...tables.map(t => t.position?.row ?? 0)) + 1;
+        cols = Math.max(...tables.map(t => t.position?.column ?? 0)) + 1;
+      }
+
       const dto: CreateProjectDto = {
         name: form.name.trim(),
         description: form.description.trim() || undefined,
         location: form.location.trim() || undefined,
         gridConfig: {
-          rows: tables.length > 0 ? 0 : form.gridRows,
-          columns: tables.length > 0 ? 0 : form.gridColumns,
+          rows: rows,
+          columns: cols,
         },
         tables: tables.length > 0 ? tables : undefined,
       };
@@ -284,22 +293,26 @@ export function ProjectFormScreen({
           />
 
           <TextArea
-            label="Seznam stolů (volitelné)"
-            placeholder="např. 2E76-3 L, 2E76-4 M"
+            label="Seznam stolů"
+            placeholder="např. 2E60-3 L, 2E60-2 L, 2E60-1 S"
             value={form.tableList}
             onChange={(e) => handleChange('tableList', e.target.value)}
             onBlur={() => handleBlur('tableList')}
             error={touched.has('tableList') ? errors.tableList : undefined}
             variant="solid"
-            rows={5}
+            rows={8}
+            helperText="Formát: <BASE>-<INDEX> <SIZE> (např. 2E60-3 L)"
           />
         </Card>
       </Section>
 
       {/* Grid Configuration */}
       {!isEditing && (
-        <Section title="Konfigurace gridu" className="mt-6">
+        <Section title="Konfigurace gridu (volitelné)" className="mt-6">
           <Card variant="glass" padding="lg" className="space-y-4">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
+              Pokud vyplníte seznam stolů výše, grid se vygeneruje automaticky.
+            </p>
             {errors.grid && (
               <p className="text-sm text-error-500 mb-2">{errors.grid}</p>
             )}
@@ -314,6 +327,7 @@ export function ProjectFormScreen({
                 onBlur={() => handleBlur('gridRows')}
                 error={touched.has('gridRows') ? errors.gridRows : undefined}
                 variant="solid"
+                disabled={form.tableList.trim().length > 0}
               />
 
               <Input
@@ -326,6 +340,7 @@ export function ProjectFormScreen({
                 onBlur={() => handleBlur('gridColumns')}
                 error={touched.has('gridColumns') ? errors.gridColumns : undefined}
                 variant="solid"
+                disabled={form.tableList.trim().length > 0}
               />
             </div>
 
