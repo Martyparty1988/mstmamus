@@ -153,12 +153,34 @@ export function generateTableLabel(row: number, column: number): string {
  * Parser seznamu stolů z textového vstupu (Variant C)
  * Formát: <BASE>-<INDEX> <SIZE>
  * Např: 2E60-3 L
+ * Podporuje i vizuální layout: [ 3E58-3 L ] [ 3E58-2 L ] || CESTA || [ 2E58-3 L ]
  */
 export function parseTableList(input: string): { tables: Partial<Table>[]; errors: string[] } {
-  const lines = input
-    .split(/\n|,/)
-    .map((l) => l.trim())
-    .filter(Boolean);
+  if (!input || !input.trim()) {
+    return { tables: [], errors: [] };
+  }
+
+  // 1) Předzpracování: odstranění "|| CESTA ||", hranatých závorek a normalizace mezer
+  const cleanedInput = input
+    .replace(/\|\| CESTA \|\|/gi, ' ')
+    .replace(/\[|\]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  // 2) Rozdělení na potenciální tokeny
+  // Tokeny jsou ve formátu <BASE>-<INDEX> <SIZE>, např. "3E58-3 L"
+  // Hledáme vzor: (něco)-(číslo) (S|M|L)
+  const tokens: string[] = [];
+  const tokenRegex = /([A-Z0-9]+-[0-9]+)\s+(S|M|L)/gi;
+  let match;
+  
+  while ((match = tokenRegex.exec(cleanedInput)) !== null) {
+    tokens.push(match[0]);
+  }
+
+  // Pokud jsme nenašli žádné tokeny pomocí regexu, zkusíme původní logiku po řádcích/čárkách
+  // pro případ, že uživatel zadal jen jeden stůl bez závorek
+  const finalTokens = tokens.length > 0 ? tokens : cleanedInput.split(/,|\n/).map(t => t.trim()).filter(Boolean);
 
   const tables: Partial<Table>[] = [];
   const errors: string[] = [];
@@ -166,17 +188,19 @@ export function parseTableList(input: string): { tables: Partial<Table>[]; error
   // Pomocná mapa pro seskupení podle BASE
   const groups: Record<string, { base: string; num: number; index: number; size: string; original: string }[]> = {};
 
-  for (const line of lines) {
-    const norm = line.replace(/\s+/g, ' ').trim();
+  for (const token of finalTokens) {
+    const norm = token.replace(/\s+/g, ' ').trim();
     // Match: (2E)(60)-(3) (L)
-    const match = norm.match(/^(([A-Za-z0-9]+)([0-9]+))-([0-9]+)\s+(S|M|L)$/i);
+    const itemMatch = norm.match(/^(([A-Za-z0-9]+)([0-9]+))-([0-9]+)\s+(S|M|L)$/i);
 
-    if (!match) {
-      errors.push(`Neplatný formát: '${line}'. Použij např. '2E60-3 L'.`);
+    if (!itemMatch) {
+      // Pokud jsme v režimu extrakce tokenů a tento token nepasuje, ignorujeme ho nebo přidáme chybu
+      // Ale zadání říká: "Z textu musí extrahovat pouze platné tokeny"
+      // A "Pokud po extrakci existuje alespoň jeden platný token, validace musí projít"
       continue;
     }
 
-    const [, base, prefix, numStr, indexStr, sizeRaw] = match;
+    const [, base, prefix, numStr, indexStr, sizeRaw] = itemMatch;
     const num = parseInt(numStr, 10);
     const index = parseInt(indexStr, 10);
     const size = sizeRaw.toUpperCase() === 'S' ? 'small' : sizeRaw.toUpperCase() === 'M' ? 'medium' : 'large';
@@ -188,13 +212,13 @@ export function parseTableList(input: string): { tables: Partial<Table>[]; error
     groups[base].push({ base, num, index, size, original: norm });
   }
 
-  if (errors.length > 0) {
+  // Pokud nemáme žádné platné stoly a vstup nebyl prázdný, nahlásíme chybu
+  if (Object.keys(groups).length === 0 && cleanedInput.length > 0) {
+    errors.push("Nebyly nalezeny žádné platné stoly ve formátu 'BASE-INDEX SIZE'.");
     return { tables: [], errors };
   }
 
   // Seřazení řad (BASE)
-  // 1) Sekce (prefix): 2E -> 3E
-  // 2) Číslo (num): 37 -> 98
   const sortedBases = Object.keys(groups).sort((a, b) => {
     const matchA = a.match(/^([A-Za-z0-9]+?)([0-9]+)$/);
     const matchB = b.match(/^([A-Za-z0-9]+?)([0-9]+)$/);
