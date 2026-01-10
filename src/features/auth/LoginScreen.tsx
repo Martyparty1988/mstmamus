@@ -5,7 +5,7 @@
  */
 
 import React, { useState } from 'react';
-import { Button, Input } from '../../shared';
+import { Button, Input, Logo } from '../../shared';
 import { useAuth } from './AuthContext';
 
 /**
@@ -17,8 +17,8 @@ type LoginMode = 'login' | 'register' | 'reset';
  * LoginScreen Component
  */
 export function LoginScreen() {
-  const { signIn, signUp, signInWithGoogle, resetPassword, isLoading, error } = useAuth();
-  
+  const { signIn, signUp, resetPassword, isLoading, error } = useAuth();
+
   const [mode, setMode] = useState<LoginMode>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -61,17 +61,7 @@ export function LoginScreen() {
     }
   };
 
-  // Handle Google sign in
-  const handleGoogleSignIn = async () => {
-    setLocalError(null);
-    try {
-      await signInWithGoogle();
-    } catch (err: any) {
-      if (err.message !== 'REDIRECT_STARTED') {
-        setLocalError(err instanceof Error ? err.message : 'Chyba přihlášení');
-      }
-    }
-  };
+
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex flex-col safe-area-top safe-area-bottom relative overflow-hidden">
@@ -79,12 +69,13 @@ export function LoginScreen() {
       <div className="absolute inset-0 bg-aurora opacity-50" />
       <div className="absolute top-0 right-0 w-96 h-96 bg-brand-500/20 rounded-full blur-3xl animate-float" />
       <div className="absolute bottom-0 left-0 w-80 h-80 bg-accent-500/20 rounded-full blur-3xl animate-float-delayed" />
-      
+
       {/* Header */}
       <div className="relative flex-1 flex flex-col items-center justify-center px-6 py-12">
         {/* Logo */}
-        <div className="w-24 h-24 rounded-3xl bg-gradient-to-br from-brand-500 via-brand-600 to-accent-600 flex items-center justify-center shadow-glass-glow mb-8 animate-glow page-enter">
-          <span className="text-4xl font-bold text-white drop-shadow-lg">MST</span>
+        {/* Logo */}
+        <div className="mb-8 animate-glow page-enter">
+          <Logo className="w-32 h-32" showText={false} />
         </div>
 
         <h1 className="text-3xl font-bold text-slate-900 dark:text-white mb-2 page-enter">
@@ -92,7 +83,7 @@ export function LoginScreen() {
           {mode === 'register' && 'Registrace'}
           {mode === 'reset' && 'Obnovení hesla'}
         </h1>
-        
+
         <p className="text-slate-500 dark:text-slate-400 mb-8 text-center page-enter">
           {mode === 'login' && 'Přihlaste se do své aplikace'}
           {mode === 'register' && 'Vytvořte si nový účet'}
@@ -167,32 +158,6 @@ export function LoginScreen() {
             {mode === 'reset' && 'Odeslat email'}
           </Button>
 
-          {/* Divider */}
-          {mode !== 'reset' && (
-            <div className="relative my-6">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-ios-gray-4" />
-              </div>
-              <div className="relative flex justify-center text-ios-caption1">
-                <span className="px-2 bg-ios-gray-6 text-ios-gray">nebo</span>
-              </div>
-            </div>
-          )}
-
-          {/* Google sign in */}
-          {mode !== 'reset' && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="lg"
-              fullWidth
-              onClick={handleGoogleSignIn}
-              disabled={isLoading}
-            >
-              <GoogleIcon className="w-5 h-5 mr-2" />
-              Pokračovat s Google
-            </Button>
-          )}
         </form>
 
         {/* Mode switcher */}

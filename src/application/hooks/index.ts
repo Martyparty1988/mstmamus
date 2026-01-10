@@ -21,6 +21,9 @@ export {
   CURRENT_USER,
 } from './useChat';
 
+export * from './useDashboardData';
+export * from './useLeaderboardData';
+
 // Chat Realtime (Firebase)
 export {
   useRealtimeConversations,

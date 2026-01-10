@@ -5,15 +5,15 @@
  * Obsahuje vše potřebné pro renderování mapy stolů.
  */
 
-import type { WorkStatus, WorkType, TableSize } from '../../domain';
+import type { TableSize, TableWorkState, WorkStatus, WorkType } from '../../domain';
 
 /**
  * View model pro jeden stůl v mřížce
  */
 export interface TableCellVM {
   readonly id: string;
-  readonly row: number;
-  readonly column: number;
+  readonly row?: number;
+  readonly column?: number;
   readonly label: string;
   readonly size: TableSize;
   readonly sizeLabel: string;

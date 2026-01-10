@@ -22,8 +22,9 @@ import {
   Toggle,
   Avatar,
 } from '../../shared';
-import { useSettings } from '../../application';
+import { useSettings, backupService } from '../../application';
 import { useAuth } from '../auth';
+import { UsersModal } from './components/UsersModal';
 
 /**
  * Props
@@ -40,6 +41,10 @@ type ThemeOption = 'light' | 'dark' | 'system';
 /**
  * SettingsScreen Component
  */
+
+
+// ... (existing imports)
+
 export function SettingsScreen({ appVersion = '0.1.0' }: SettingsScreenProps) {
   const { settings, loadSettings, setWorkerName, setTheme, setSyncEnabled } = useSettings();
   const { user, signOut, isConfigured } = useAuth();
@@ -48,6 +53,7 @@ export function SettingsScreen({ appVersion = '0.1.0' }: SettingsScreenProps) {
   const [showWorkerNameModal, setShowWorkerNameModal] = useState(false);
   const [showThemeModal, setShowThemeModal] = useState(false);
   const [showClearDataModal, setShowClearDataModal] = useState(false);
+  const [showUsersModal, setShowUsersModal] = useState(false);
   const [workerNameInput, setWorkerNameInput] = useState('');
 
   useEffect(() => {
@@ -78,7 +84,7 @@ export function SettingsScreen({ appVersion = '0.1.0' }: SettingsScreenProps) {
   // Apply theme to document
   const applyTheme = (theme: ThemeOption) => {
     const root = document.documentElement;
-    
+
     if (theme === 'system') {
       const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
       root.classList.toggle('dark', prefersDark);
@@ -104,6 +110,39 @@ export function SettingsScreen({ appVersion = '0.1.0' }: SettingsScreenProps) {
     } catch (error) {
       console.error('Failed to clear data:', error);
     }
+  };
+
+  const handleDownloadBackup = async () => {
+    try {
+      await backupService.downloadBackup();
+    } catch (error) {
+      console.error('Backup failed:', error);
+      alert('Chyba při stahování zálohy');
+    }
+  };
+
+  const handleRestoreBackup = async () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'application/json';
+
+    input.onchange = async (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (!file) return;
+
+      if (confirm('POZOR: Obnovení zálohy přepíše všechna současná data! Opravdu pokračovat?')) {
+        try {
+          await backupService.restoreBackup(file);
+          alert('Data úspěšně obnovena. Aplikace se restartuje.');
+          window.location.reload();
+        } catch (error) {
+          console.error('Restore failed:', error);
+          alert('Chyba při obnově dat: ' + String(error));
+        }
+      }
+    };
+
+    input.click();
   };
 
   return (
@@ -194,6 +233,45 @@ export function SettingsScreen({ appVersion = '0.1.0' }: SettingsScreenProps) {
               </div>
               <StatusDot connected={isConfigured} />
             </div>
+          </Card>
+        </Section>
+
+
+
+        {/* Backup Section */}
+        <Section title="Zálohování">
+          <Card variant="glass" padding="none">
+            <button
+              onClick={handleDownloadBackup}
+              className="w-full flex items-center gap-4 p-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors border-b border-slate-200/50 dark:border-slate-700/50"
+            >
+              <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                <DownloadIcon className="w-5 h-5 text-slate-500 dark:text-slate-400" />
+              </div>
+              <div className="flex-1 text-left">
+                <p className="font-medium text-slate-900 dark:text-white">Stáhnout zálohu</p>
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  Uloží všechna data do souboru
+                </p>
+              </div>
+              <ChevronRightIcon className="w-5 h-5 text-slate-400" />
+            </button>
+
+            <button
+              onClick={handleRestoreBackup}
+              className="w-full flex items-center gap-4 p-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+            >
+              <div className="w-10 h-10 rounded-xl bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center">
+                <UploadIcon className="w-5 h-5 text-orange-600 dark:text-orange-400" />
+              </div>
+              <div className="flex-1 text-left">
+                <p className="font-medium text-slate-900 dark:text-white">Obnovit ze zálohy</p>
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  Nahraje data ze souboru
+                </p>
+              </div>
+              <ChevronRightIcon className="w-5 h-5 text-slate-400" />
+            </button>
           </Card>
         </Section>
 
@@ -331,7 +409,19 @@ export function SettingsScreen({ appVersion = '0.1.0' }: SettingsScreenProps) {
         cancelText="Zrušit"
         variant="danger"
       />
-    </Screen>
+      <UsersModal
+        isOpen={showUsersModal}
+        onClose={() => setShowUsersModal(false)}
+      />
+    </Screen >
+  );
+}
+
+function UsersIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+    </svg>
   );
 }
 
@@ -480,6 +570,22 @@ function TrashIcon({ className }: { className?: string }) {
   return (
     <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
       <path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+    </svg>
+  );
+}
+
+function DownloadIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+    </svg>
+  );
+}
+
+function UploadIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
     </svg>
   );
 }

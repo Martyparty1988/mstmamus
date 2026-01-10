@@ -34,14 +34,14 @@ class ChatRepositoryImpl {
     if (this.initialized) return;
 
     const db = getDatabase();
-    
+
     try {
       // Kontrola, zda už máme data
       const existingConversations = await db.conversations.count();
-      
+
       if (existingConversations === 0) {
         console.log('[ChatRepo] Initializing with seed data...');
-        
+
         // Seed users
         const userRecords: ChatUserRecord[] = SEED_USERS.map((u) => ({
           id: u.id,
@@ -104,9 +104,9 @@ class ChatRepositoryImpl {
   async getConversations(): Promise<ConversationRecord[]> {
     await this.initialize();
     const db = getDatabase();
-    
+
     const conversations = await db.conversations.toArray();
-    
+
     return conversations.sort((a, b) => {
       // Připnuté první
       if (a.isPinned && !b.isPinned) return -1;
@@ -142,11 +142,11 @@ class ChatRepositoryImpl {
   ): Promise<ConversationRecord> {
     const db = getDatabase();
     const now = Date.now();
-    
+
     const newConversation: ConversationRecord = {
       ...conversation,
       id: generateId(),
-      unreadCount: 0,
+      unreadCount: {},
       createdAt: now,
       updatedAt: now,
     };
@@ -163,7 +163,7 @@ class ChatRepositoryImpl {
     updates: Partial<Omit<ConversationRecord, 'id' | 'createdAt'>>
   ): Promise<ConversationRecord | undefined> {
     const db = getDatabase();
-    
+
     await db.conversations.update(id, {
       ...updates,
       updatedAt: Date.now(),
@@ -177,7 +177,7 @@ class ChatRepositoryImpl {
    */
   async deleteConversation(id: string): Promise<void> {
     const db = getDatabase();
-    
+
     await db.transaction('rw', [db.conversations, db.messages, db.messageDrafts], async () => {
       await db.messages.where('conversationId').equals(id).delete();
       await db.messageDrafts.delete(id);
@@ -190,7 +190,7 @@ class ChatRepositoryImpl {
    */
   async markConversationAsRead(id: string): Promise<void> {
     const db = getDatabase();
-    await db.conversations.update(id, { unreadCount: 0 });
+    await db.conversations.update(id, { unreadCount: {} });
   }
 
   /**
@@ -347,7 +347,7 @@ class ChatRepositoryImpl {
       }
 
       // Reset unread count
-      await db.conversations.update(conversationId, { unreadCount: 0 });
+      await db.conversations.update(conversationId, { unreadCount: {} });
     });
   }
 
@@ -471,7 +471,10 @@ class ChatRepositoryImpl {
     await this.initialize();
     const db = getDatabase();
     const conversations = await db.conversations.toArray();
-    return conversations.reduce((sum, c) => sum + c.unreadCount, 0);
+    return conversations.reduce((sum, c) => {
+      const totalUnread = Object.values(c.unreadCount || {}).reduce((a, b) => a + b, 0);
+      return sum + totalUnread;
+    }, 0);
   }
 }
 
@@ -497,7 +500,7 @@ export const chatRepository = {
   getConversations: () => getChatRepository().getConversations(),
   getConversationById: (id: string) => getChatRepository().getConversationById(id),
   getConversationsByProjectId: (projectId: string) => getChatRepository().getConversationsByProjectId(projectId),
-  createConversation: (conv: Omit<ConversationRecord, 'id' | 'createdAt' | 'updatedAt' | 'unreadCount'>) => 
+  createConversation: (conv: Omit<ConversationRecord, 'id' | 'createdAt' | 'updatedAt' | 'unreadCount'>) =>
     getChatRepository().createConversation(conv),
   updateConversation: (id: string, updates: Partial<Omit<ConversationRecord, 'id' | 'createdAt'>>) =>
     getChatRepository().updateConversation(id, updates),

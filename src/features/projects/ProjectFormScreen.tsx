@@ -19,8 +19,9 @@ import {
   LoadingScreen,
 } from '../../shared';
 import { useProjects, type ProjectDetailVM, DEFAULT_CREATE_PROJECT_FORM } from '../../application';
-import type { CreateProjectDto, UpdateProjectDto } from '../../domain';
+import type { CreateProjectDto, UpdateProjectDto, Table } from '../../domain';
 import { parseTableList } from '../../domain/factories/table.factory';
+import { GridEditor, type GridCell } from './components/GridEditor';
 
 /**
  * Props
@@ -39,9 +40,11 @@ interface FormState {
   name: string;
   description: string;
   location: string;
-  gridRows: number;
-  gridColumns: number;
-  tableList: string;
+  gridRows: string;
+  gridColumns: string;
+  gridCells: GridCell[];
+  panelWp: string;
+  panelsPerString: string;
 }
 
 /**
@@ -79,9 +82,11 @@ export function ProjectFormScreen({
     name: '',
     description: '',
     location: '',
-    gridRows: 10,
-    gridColumns: 10,
-    tableList: '',
+    gridRows: '15',
+    gridColumns: '20',
+    gridCells: [],
+    panelWp: '550',
+    panelsPerString: '18',
   });
 
   const [errors, setErrors] = useState<FormErrors>({});
@@ -102,9 +107,14 @@ export function ProjectFormScreen({
         name: p.name,
         description: p.description ?? '',
         location: p.location ?? '',
-        gridRows: p.gridRows,
-        gridColumns: p.gridColumns,
-        tableList: '', // tableList is required by FormState but not available in ProjectDetailVM
+        gridRows: p.gridRows.toString(),
+        gridColumns: p.gridColumns.toString(),
+        panelWp: p.technicalParams?.panelWp.toString() ?? '550',
+        panelsPerString: p.technicalParams?.panelsPerString.toString() ?? '18',
+        gridCells: [], // TODO: If editing, we should ideally map tables back to cells. 
+        // But since positions are persisted, we can try to reconstruct it.
+        // For now, let's leave it empty as re-editing grid layout for active project is complex.
+        // Maybe show warning that layout editing resets progress?
       });
     }
   }, [isEditing, activeProject.data]);
@@ -117,6 +127,9 @@ export function ProjectFormScreen({
   /**
    * Validate form
    */
+  /**
+   * Validate form
+   */
   const validate = (): FormErrors => {
     const newErrors: FormErrors = {};
 
@@ -124,17 +137,8 @@ export function ProjectFormScreen({
       newErrors.name = 'Vyplňte název projektu';
     }
 
-    const { tables, errors: tableErrors } = parseTableList(form.tableList || '');
-
-    if (tableErrors.length > 0) {
-      newErrors.tableList = tableErrors[0];
-    }
-
-    // Pokud není vyplněn seznam stolů, kontrolujeme grid
-    if (tables.length === 0) {
-      if (form.gridRows < 1 || form.gridColumns < 1) {
-        newErrors.grid = 'Zadejte seznam stolů nebo nastavte grid';
-      }
+    if (form.gridCells.length === 0) {
+      newErrors.grid = 'Nakreslete alespoň jeden stůl do mapy';
     }
 
     return newErrors;
@@ -145,7 +149,7 @@ export function ProjectFormScreen({
    */
   const handleChange = (field: keyof FormState, value: string | number) => {
     setForm((prev) => ({ ...prev, [field]: value }));
-    
+
     // Clear error on change
     if (errors[field as keyof FormErrors]) {
       setErrors((prev) => ({ ...prev, [field]: undefined }));
@@ -157,26 +161,36 @@ export function ProjectFormScreen({
    */
   const handleBlur = (field: string) => {
     setTouched((prev) => new Set(prev).add(field));
-    
+
+    // Logic for emptying "0" or empty
+    if (field === 'gridRows' || field === 'gridColumns') {
+      const val = form[field as keyof FormState] as string;
+      if (!val || val === '0') {
+        handleChange(field as any, '1');
+      }
+    }
+
     // Validate on blur
     const newErrors = validate();
     setErrors(newErrors);
+  };
+
+  const handleFocus = (field: string) => {
+    if (field === 'gridRows' || field === 'gridColumns') {
+      const val = form[field as keyof FormState] as string;
+      if (val === '0') {
+        handleChange(field as any, '');
+      }
+    }
   };
 
   /**
    * Handle submit
    */
   const handleSubmit = async () => {
-    const { tables, errors: tableErrors } = parseTableList(form.tableList);
+    // Mark basic fields as touched
+    setTouched(new Set(['name']));
 
-    if (tableErrors.length > 0) {
-      setErrors({ tableList: tableErrors[0] });
-      return;
-    }
-
-    // Mark all as touched
-    setTouched(new Set(['name', 'gridRows', 'gridColumns', 'tableList']));
-    
     // Validate
     const newErrors = validate();
     setErrors(newErrors);
@@ -186,7 +200,7 @@ export function ProjectFormScreen({
     }
 
     if (isEditing && projectId) {
-      // Update
+      // Update basic info only
       const dto: UpdateProjectDto = {
         name: form.name.trim(),
         description: form.description.trim() || undefined,
@@ -199,25 +213,34 @@ export function ProjectFormScreen({
         },
       });
     } else {
-      // Create
-      // Výpočet gridu pro seznam stolů
-      let rows = form.gridRows;
-      let cols = form.gridColumns;
+      // Create with tables from grid
+      const tables = form.gridCells.map(cell => {
+        // Generate ID based on row/col: R01-P05 for Row 1, Position 5
+        const rowStr = (cell.row + 1).toString().padStart(2, '0');
+        const colStr = (cell.col + 1).toString().padStart(2, '0');
+        const id = `R${rowStr}-P${colStr}`;
 
-      if (tables.length > 0) {
-        rows = Math.max(...tables.map(t => t.position?.row ?? 0)) + 1;
-        cols = Math.max(...tables.map(t => t.position?.column ?? 0)) + 1;
-      }
+        return {
+          projectId: '', // Will be assigned by repo/service
+          id: id,
+          size: cell.size === 'L' ? 'large' : (cell.size === 'M' ? 'medium' : 'small'),
+          position: { row: cell.row, column: cell.col },
+        };
+      });
 
       const dto: CreateProjectDto = {
         name: form.name.trim(),
         description: form.description.trim() || undefined,
         location: form.location.trim() || undefined,
         gridConfig: {
-          rows: rows,
-          columns: cols,
+          rows: parseInt(form.gridRows) || 20,
+          columns: parseInt(form.gridColumns) || 20,
         },
-        tables: tables.length > 0 ? tables : undefined,
+        technicalParams: {
+          panelWp: parseInt(form.panelWp) || 550,
+          panelsPerString: parseInt(form.panelsPerString) || 18,
+        },
+        tables: tables as any,
       };
 
       await createProject(dto, {
@@ -230,7 +253,13 @@ export function ProjectFormScreen({
 
   const isLoading = createMutation.isLoading || updateMutation.isLoading;
   const mutationError = createMutation.error || updateMutation.error;
-  const totalTables = form.gridRows * form.gridColumns;
+  const totalTables = form.gridCells.length;
+  const estimatedStrings = form.gridCells.reduce((acc, cell) => {
+    if (cell.size === 'L') return acc + 2;
+    if (cell.size === 'M') return acc + 1.5;
+    if (cell.size === 'S') return acc + 1;
+    return acc;
+  }, 0);
 
   return (
     <Screen
@@ -292,77 +321,81 @@ export function ProjectFormScreen({
             rows={3}
           />
 
-          <TextArea
-            label="Seznam stolů"
-            placeholder="např. 2E60-3 L, 2E60-2 L, 2E60-1 S"
-            value={form.tableList}
-            onChange={(e) => handleChange('tableList', e.target.value)}
-            onBlur={() => handleBlur('tableList')}
-            error={touched.has('tableList') ? errors.tableList : undefined}
-            variant="solid"
-            rows={8}
-            helperText="Formát: <BASE>-<INDEX> <SIZE> (např. 2E60-3 L)"
-          />
         </Card>
       </Section>
 
-      {/* Grid Configuration */}
+      {/* Visual Editor */}
       {!isEditing && (
-        <Section title="Konfigurace gridu (volitelné)" className="mt-6">
-          <Card variant="glass" padding="lg" className="space-y-4">
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
-              Pokud vyplníte seznam stolů výše, grid se vygeneruje automaticky.
-            </p>
-            {errors.grid && (
-              <p className="text-sm text-error-500 mb-2">{errors.grid}</p>
-            )}
-            <div className="grid grid-cols-2 gap-4">
-              <Input
-                label="Počet řádků"
-                type="number"
-                min={0}
-                max={100}
-                value={form.gridRows}
-                onChange={(e) => handleChange('gridRows', parseInt(e.target.value) || 0)}
-                onBlur={() => handleBlur('gridRows')}
-                error={touched.has('gridRows') ? errors.gridRows : undefined}
-                variant="solid"
-                disabled={form.tableList.trim().length > 0}
-              />
-
-              <Input
-                label="Počet sloupců"
-                type="number"
-                min={0}
-                max={100}
-                value={form.gridColumns}
-                onChange={(e) => handleChange('gridColumns', parseInt(e.target.value) || 0)}
-                onBlur={() => handleBlur('gridColumns')}
-                error={touched.has('gridColumns') ? errors.gridColumns : undefined}
-                variant="solid"
-                disabled={form.tableList.trim().length > 0}
-              />
-            </div>
-
-            {/* Grid Preview */}
-            <div className="pt-4 border-t border-slate-200/50 dark:border-slate-700/50">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-sm text-slate-500 dark:text-slate-400">Náhled gridu</span>
-                <span className="text-sm font-medium text-slate-900 dark:text-white">
-                  {totalTables} stolů
-                </span>
+        <>
+          <Section title="Mapa pole" className="mt-6">
+            <Card variant="glass" padding="lg" className="space-y-6">
+              <div className="flex gap-4 items-end">
+                <Input
+                  label="Šířka mapy (míst)"
+                  type="number"
+                  min={5}
+                  max={50}
+                  value={form.gridColumns}
+                  onChange={(e) => handleChange('gridColumns', e.target.value)}
+                  variant="solid"
+                  className="w-32"
+                />
+                <Input
+                  label="Výška mapy (řad)"
+                  type="number"
+                  min={5}
+                  max={50}
+                  value={form.gridRows}
+                  onChange={(e) => handleChange('gridRows', e.target.value)}
+                  variant="solid"
+                  className="w-32"
+                />
               </div>
-              
-              <GridPreview rows={Math.min(form.gridRows, 10)} columns={Math.min(form.gridColumns, 10)} />
-              
-              {(form.gridRows > 10 || form.gridColumns > 10) && (
-                <p className="text-xs text-slate-400 mt-2">
-                  Zobrazeno max. 10×10 (skutečná velikost: {form.gridRows}×{form.gridColumns})
-                </p>
+
+              {errors.grid && (
+                <p className="text-sm text-error-500 font-medium">{errors.grid}</p>
               )}
-            </div>
-          </Card>
-        </Section>
+
+              <GridEditor
+                rows={parseInt(form.gridRows) || 20}
+                columns={parseInt(form.gridColumns) || 20}
+                value={form.gridCells}
+                onChange={(cells) => setForm(prev => ({ ...prev, gridCells: cells }))}
+              />
+            </Card>
+          </Section>
+
+          {/* Technical Params */}
+          <Section title="Technické parametry" className="mt-6">
+            <Card variant="glass" padding="lg" className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <Input
+                  label="Výkon panelu (Wp)"
+                  type="number"
+                  min={0}
+                  value={form.panelWp}
+                  onChange={(e) => handleChange('panelWp', e.target.value)}
+                  variant="solid"
+                  placeholder="550"
+                />
+                <Input
+                  label="Panelů na string"
+                  type="number"
+                  min={1}
+                  value={form.panelsPerString}
+                  onChange={(e) => handleChange('panelsPerString', e.target.value)}
+                  variant="solid"
+                  placeholder="18"
+                />
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Tyto hodnoty určují výpočet celkového výkonu (kWp) a počtu panelů.
+                <br />
+                Velký stůl = 2 stringy, Střední = 1.5, Malý = 1.
+              </p>
+            </Card>
+          </Section>
+        </>
       )}
 
       {/* Info for edit mode */}
@@ -396,12 +429,12 @@ export function ProjectFormScreen({
                 <p className="text-xs text-slate-500 dark:text-slate-400">Stolů</p>
               </div>
               <div>
-                <p className="text-2xl font-bold text-slate-900 dark:text-white">{totalTables * 4}</p>
+                <p className="text-2xl font-bold text-slate-900 dark:text-white">{estimatedStrings}</p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">Stringů</p>
               </div>
               <div>
                 <p className="text-2xl font-bold text-brand-600 dark:text-brand-400">
-                  {(totalTables * 4 * 36 * 0.5 / 1000).toFixed(1)}
+                  {(estimatedStrings * (parseInt(form.panelsPerString) || 18) * (parseInt(form.panelWp) || 550) / 1000).toFixed(1)}
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">kWp</p>
               </div>

@@ -46,26 +46,43 @@ service cloud.firestore {
     
     // Conversations (chat)
     match /conversations/{conversationId} {
-      allow read: if isAuthenticated() && 
-        request.auth.uid in resource.data.participantIds;
-      allow create: if isAuthenticated();
-      allow update: if isAuthenticated() && 
-        request.auth.uid in resource.data.participantIds;
+      // Funkce pro získání dat konverzace
+      function getConversation() {
+        return get(/databases/$(database)/documents/conversations/$(conversationId));
+      }
+
+      function isParticipant() {
+        return request.auth.uid in getConversation().data.participantIds;
+      }
+
+      allow read: if isAuthenticated() && isParticipant();
+      allow create: if isAuthenticated(); // Check participants in logic or cloud function? Validation here is hard without `get` on non-existent doc.
+      allow update: if isAuthenticated() && isParticipant();
       
       // Messages sub-kolekce
       match /messages/{messageId} {
-        allow read: if isAuthenticated() && 
-          request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds;
+        allow read: if isAuthenticated() && isParticipant();
+        
+        // STRICT TEXT-ONLY RULE
         allow create: if isAuthenticated() && 
-          request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds;
+          isParticipant() &&
+          // Musí obsahovat text
+          request.resource.data.keys().hasAll(['text', 'senderId', 'sentAt', 'type']) &&
+          // Nesmí obsahovat media
+          !request.resource.data.keys().hasAny(['mediaUrl', 'fileUrl', 'imageUrl', 'attachment']) &&
+          // Type musí být text
+          request.resource.data.type == 'text' &&
+          request.resource.data.text is string && 
+          request.resource.data.text.size() > 0 &&
+          request.resource.data.senderId == request.auth.uid;
+          
         allow update, delete: if isAuthenticated() && 
           resource.data.senderId == request.auth.uid;
       }
       
       // Typing indicators sub-kolekce
-      match /typing/{oderId} {
-        allow read, write: if isAuthenticated() && 
-          request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds;
+      match /typing/{docId} {
+        allow read, write: if isAuthenticated() && isParticipant();
       }
     }
     

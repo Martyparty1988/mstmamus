@@ -25,6 +25,14 @@ export interface ProjectGridConfig {
 }
 
 /**
+ * Technické parametry projektu
+ */
+export interface ProjectTechnicalParams {
+  readonly panelWp: number;        // Výkon panelu ve Wattech (např. 550)
+  readonly panelsPerString: number; // Počet panelů na jeden string (např. 18)
+}
+
+/**
  * Základní entita projektu
  */
 export interface Project {
@@ -33,7 +41,8 @@ export interface Project {
   readonly description?: string;
   readonly location?: string;
   readonly status: ProjectStatus;
-  readonly gridConfig: ProjectGridConfig;
+  readonly gridConfig?: ProjectGridConfig;
+  readonly technicalParams?: ProjectTechnicalParams;
   readonly createdAt: number;
   readonly updatedAt: number;
 }
@@ -72,7 +81,8 @@ export interface CreateProjectDto {
   readonly name: string;
   readonly description?: string;
   readonly location?: string;
-  readonly gridConfig: ProjectGridConfig;
+  readonly gridConfig?: ProjectGridConfig;
+  readonly technicalParams?: ProjectTechnicalParams;
   readonly tables?: Partial<Table>[];
 }
 /**
@@ -84,4 +94,5 @@ export interface UpdateProjectDto {
   readonly location?: string;
   readonly status?: ProjectStatus;
   readonly gridConfig?: ProjectGridConfig;
+  readonly technicalParams?: ProjectTechnicalParams;
 }

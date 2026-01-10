@@ -88,6 +88,8 @@ export {
   useDebouncedAsync,
   type UseAsyncReturn,
   type UseAsyncOptions,
+  useDashboardStats,
+  useLeaderboard,
 } from './hooks';
 
 // Mappers (pro případné custom použití)
@@ -95,13 +97,16 @@ export {
   mapProjectToListItem,
   mapProjectToDetail,
   mapProjectStatistics,
-  mapToFieldMapVM,
-  mapToSelectionVM,
-  mapTableToCell,
-  mapWorkRecordToListItem,
-  mapToGroupedWorkRecords,
-  calculateWorkStatistics,
 } from './mappers';
+
+export * from './mappers';
+
+// View Models
+export * from './view-models';
+
+// Services
+export * from './services/backup.service';
+export * from './services/export.service';
 
 // Chat View Models
 export {

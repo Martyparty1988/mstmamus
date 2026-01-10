@@ -156,7 +156,7 @@ export function useConversations() {
             lastMessageTimeRelative: conv.lastMessageAt
               ? getRelativeTime(conv.lastMessageAt)
               : undefined,
-            unreadCount: conv.unreadCount,
+            unreadCount: conv.unreadCount[CURRENT_USER.id] ?? 0,
             isOnline: conv.type === 'direct' ? isOnline : undefined,
             isMuted: conv.isMuted,
             isPinned: conv.isPinned,
@@ -273,7 +273,7 @@ export function useConversation(conversationId: string) {
         initials = getInitials(title);
         avatarColor = conv.type === 'project' ? 'bg-brand-500' : 'bg-warning-500';
         subtitle = `${users.length} účastníků`;
-        
+
         users.forEach((u) => {
           participants.push({
             id: u.id,
@@ -335,7 +335,7 @@ export function useConversation(conversationId: string) {
       const mapped: MessageVM[] = messageRecords.map((msg, index) => {
         const sender = userMap.get(msg.senderId);
         const isMine = msg.senderId === CURRENT_USER.id;
-        
+
         const msgDate = new Date(msg.sentAt).toLocaleDateString('cs-CZ');
         const showDate = msgDate !== lastDate;
         lastDate = msgDate;
@@ -354,10 +354,10 @@ export function useConversation(conversationId: string) {
             avatarColor: sender ? getAvatarColor(sender.id) : 'bg-slate-400',
           },
           text: msg.isDeleted ? 'Zpráva byla smazána' : msg.text,
-          replyTo: msg.replyToId ? { 
-            id: msg.replyToId, 
+          replyTo: msg.replyToId ? {
+            id: msg.replyToId,
             senderName: 'Někdo',
-            preview: '...' 
+            preview: '...'
           } : undefined,
           time: formatMessageTime(msg.sentAt),
           status: msg.status,
@@ -393,7 +393,7 @@ export function useConversation(conversationId: string) {
 
     try {
       const repo = getChatRepository();
-      
+
       await repo.sendMessage({
         conversationId,
         senderId: CURRENT_USER.id,
@@ -611,8 +611,8 @@ export function useNewConversation() {
   }, []);
 
   const toggleUser = useCallback((userId: string) => {
-    setSelectedUserIds(prev => 
-      prev.includes(userId) 
+    setSelectedUserIds(prev =>
+      prev.includes(userId)
         ? prev.filter(id => id !== userId)
         : [...prev, userId]
     );

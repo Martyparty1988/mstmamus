@@ -16,8 +16,6 @@ export interface ChatInputProps {
   onChange: (text: string) => void;
   onSend: () => void;
   onCancelReply?: () => void;
-  onAttachment?: () => void;
-  onCamera?: () => void;
   placeholder?: string;
   disabled?: boolean;
   className?: string;
@@ -32,8 +30,6 @@ export function ChatInput({
   onChange,
   onSend,
   onCancelReply,
-  onAttachment,
-  onCamera,
   placeholder = 'Napište zprávu...',
   disabled = false,
   className = '',
@@ -83,16 +79,6 @@ export function ChatInput({
 
       {/* Input row */}
       <div className="flex items-end gap-2 px-4 py-2 safe-area-bottom">
-        {/* Attachment button */}
-        {onAttachment && (
-          <button
-            onClick={onAttachment}
-            disabled={disabled}
-            className="p-2 text-ios-gray touch-feedback disabled:opacity-50"
-          >
-            <AttachmentIcon className="w-6 h-6" />
-          </button>
-        )}
 
         {/* Input container */}
         <div className="flex-1 flex items-end bg-white rounded-2xl shadow-sm">
@@ -115,17 +101,6 @@ export function ChatInput({
             "
             style={{ maxHeight: '120px' }}
           />
-
-          {/* Camera button (inside input) */}
-          {onCamera && !canSend && (
-            <button
-              onClick={onCamera}
-              disabled={disabled}
-              className="p-2 text-ios-gray touch-feedback disabled:opacity-50"
-            >
-              <CameraIcon className="w-6 h-6" />
-            </button>
-          )}
         </div>
 
         {/* Send / Voice button */}
@@ -165,23 +140,6 @@ export function ChatInput({
 /**
  * Icons
  */
-function AttachmentIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
-    </svg>
-  );
-}
-
-function CameraIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-    </svg>
-  );
-}
-
 function SendIcon({ className }: { className?: string }) {
   return (
     <svg className={className} fill="currentColor" viewBox="0 0 24 24">

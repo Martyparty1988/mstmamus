@@ -6,30 +6,33 @@
  */
 
 /**
- * Velikosti stolů a jejich mapování na počet stringů
+ * Počet stringů pro jednotlivé velikosti stolů
+ * 
+ * L = 2 stringy (Velký)
+ * M = 1.5 stringu (Střední)
+ * S = 1 string (Malý)
  */
+import { TableSize } from '../types/table.types';
+
 export const TABLE_SIZE_TO_STRINGS = {
-  large: 2,
-  medium: 1.5,
-  small: 1,
+  L: 2,
+  M: 1.5,
+  S: 1,
 } as const;
 
 /**
- * Počet panelů na jeden string
+ * Výchozí počet panelů na string (globální default, pokud není v projektu)
  */
-export const PANELS_PER_STRING = 28;
+export const PANELS_PER_STRING = 18;
 
 /**
- * Výkon jednoho panelu v kWp
- * Standardní hodnota pro kalkulace
+ * Výchozí kWp na panel (globální default, pokud není v projektu)
  */
-export const KWP_PER_PANEL = 0.4;
+export const KWP_PER_PANEL = 0.55; // 550 Wp
 
 /**
  * Typy velikostí stolů
  */
-export type TableSize = keyof typeof TABLE_SIZE_TO_STRINGS;
-
 /**
  * Validní velikosti stolů jako array pro validaci
  */

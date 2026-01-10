@@ -159,8 +159,8 @@ class TableRepositoryImpl extends BaseRepository<Table> {
         .equals(projectId)
         .filter(
           (t) =>
-            t.position.row === position.row &&
-            t.position.column === position.column
+            t.position?.row === position.row &&
+            t.position?.column === position.column
         )
         .first();
 
@@ -182,7 +182,7 @@ class TableRepositoryImpl extends BaseRepository<Table> {
       return tablesResult;
     }
 
-    const enriched = tablesResult.data.map(enrichTableWithCalculations);
+    const enriched = tablesResult.data.map((t) => enrichTableWithCalculations(t));
     return success(enriched);
   }
 

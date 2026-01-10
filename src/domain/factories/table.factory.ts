@@ -155,99 +155,73 @@ export function generateTableLabel(row: number, column: number): string {
  * Např: 2E60-3 L
  * Podporuje i vizuální layout: [ 3E58-3 L ] [ 3E58-2 L ] || CESTA || [ 2E58-3 L ]
  */
+/**
+ * Parser seznamu stolů z textového vstupu
+ * Podporované formáty:
+ * - 2E76-3 L
+ * - 2E76-3:L
+ * - 2E75-1
+ * - 2E75-1 S
+ * 
+ * Oddělovače: čárka, nový řádek
+ * Normalizace: trim, odstranit dvojité mezery, S/M/L -> small/medium/large
+ */
 export function parseTableList(input: string): { tables: Partial<Table>[]; errors: string[] } {
   if (!input || !input.trim()) {
     return { tables: [], errors: [] };
   }
 
-  // 1) Předzpracování: odstranění "|| CESTA ||", hranatých závorek a normalizace mezer
-  const cleanedInput = input
-    .replace(/\|\| CESTA \|\|/gi, ' ')
-    .replace(/\[|\]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-  // 2) Rozdělení na potenciální tokeny
-  // Tokeny jsou ve formátu <BASE>-<INDEX> <SIZE>, např. "3E58-3 L"
-  // Hledáme vzor: (něco)-(číslo) (S|M|L)
-  const tokens: string[] = [];
-  const tokenRegex = /([A-Z0-9]+-[0-9]+)\s+(S|M|L)/gi;
-  let match;
-  
-  while ((match = tokenRegex.exec(cleanedInput)) !== null) {
-    tokens.push(match[0]);
-  }
-
-  // Pokud jsme nenašli žádné tokeny pomocí regexu, zkusíme původní logiku po řádcích/čárkách
-  // pro případ, že uživatel zadal jen jeden stůl bez závorek
-  const finalTokens = tokens.length > 0 ? tokens : cleanedInput.split(/,|\n/).map(t => t.trim()).filter(Boolean);
-
   const tables: Partial<Table>[] = [];
   const errors: string[] = [];
+  const processedIds = new Set<string>();
 
-  // Pomocná mapa pro seskupení podle BASE
-  const groups: Record<string, { base: string; num: number; index: number; size: string; original: string }[]> = {};
+  // 1. Normalizace vstupu a rozdělení na řádky/položky
+  // Nahradíme čárky novými řádky a pak rozdělíme
+  const rawItems = input
+    .replace(/,/g, '\n')
+    .split('\n')
+    .map(item => item.trim())
+    .filter(item => item.length > 0);
 
-  for (const token of finalTokens) {
-    const norm = token.replace(/\s+/g, ' ').trim();
-    // Match: (2E)(60)-(3) (L)
-    const itemMatch = norm.match(/^(([A-Za-z0-9]+)([0-9]+))-([0-9]+)\s+(S|M|L)$/i);
+  // 2. Parsování jednotlivých položek
+  for (const item of rawItems) {
+    // Normalizace mezer: "2E76-3  L" -> "2E76-3 L"
+    const normalizedItem = item.replace(/\s+/g, ' ');
 
-    if (!itemMatch) {
-      // Pokud jsme v režimu extrakce tokenů a tento token nepasuje, ignorujeme ho nebo přidáme chybu
-      // Ale zadání říká: "Z textu musí extrahovat pouze platné tokeny"
-      // A "Pokud po extrakci existuje alespoň jeden platný token, validace musí projít"
+    // Regex pro validní formáty
+    // Group 1: ID (např. 2E76-3)
+    // Group 3: Size (volitelné, S/M/L/s/m/l) - podporuje mezeru nebo dvojtečku jako oddělovač
+    const match = normalizedItem.match(/^([A-Za-z0-9]+-[0-9]+)([:\s]+([SMLHsmlh]))?$/i);
+
+    if (!match) {
+      errors.push(`Neplatný řádek: '${item}'. Použijte formát '2E76-3 L' nebo '2E76-3'.`);
       continue;
     }
 
-    const [, base, prefix, numStr, indexStr, sizeRaw] = itemMatch;
-    const num = parseInt(numStr, 10);
-    const index = parseInt(indexStr, 10);
-    const size = sizeRaw.toUpperCase() === 'S' ? 'small' : sizeRaw.toUpperCase() === 'M' ? 'medium' : 'large';
+    const id = match[1];
+    const sizeRaw = match[3]?.toUpperCase(); // Může být undefined
 
-    if (!groups[base]) {
-      groups[base] = [];
+    // Validace duplicit
+    if (processedIds.has(id)) {
+      // Ignorujeme duplicity nebo můžeme vyhodit chybu, zadání nespecifikuje, 
+      // ale pro jistotu je lepší je ignorovat a vzít první výskyt.
+      continue;
     }
+    processedIds.add(id);
 
-    groups[base].push({ base, num, index, size, original: norm });
-  }
+    // Mapování velikosti
+    let size: 'small' | 'medium' | 'large' | undefined = undefined; // Default null/undefined dle zadání
+    if (sizeRaw === 'S') size = 'small';
+    else if (sizeRaw === 'M') size = 'medium';
+    else if (sizeRaw === 'L') size = 'large';
 
-  // Pokud nemáme žádné platné stoly a vstup nebyl prázdný, nahlásíme chybu
-  if (Object.keys(groups).length === 0 && cleanedInput.length > 0) {
-    errors.push("Nebyly nalezeny žádné platné stoly ve formátu 'BASE-INDEX SIZE'.");
-    return { tables: [], errors };
-  }
-
-  // Seřazení řad (BASE)
-  const sortedBases = Object.keys(groups).sort((a, b) => {
-    const matchA = a.match(/^([A-Za-z0-9]+?)([0-9]+)$/);
-    const matchB = b.match(/^([A-Za-z0-9]+?)([0-9]+)$/);
-    
-    if (matchA && matchB) {
-      const [, prefA, numA] = matchA;
-      const [, prefB, numB] = matchB;
-      
-      if (prefA !== prefB) return prefA.localeCompare(prefB);
-      return parseInt(numA, 10) - parseInt(numB, 10);
-    }
-    return a.localeCompare(b);
-  });
-
-  // Generování výsledných stolů s pozicemi
-  sortedBases.forEach((base, rowIndex) => {
-    const rowItems = groups[base];
-    // Sloty vždy: 3 -> 2 -> 1 (sestupně podle indexu)
-    rowItems.sort((a, b) => b.index - a.index);
-
-    rowItems.forEach((item, colIndex) => {
-      tables.push({
-        id: `${item.base}-${item.index}`,
-        label: `${item.base}-${item.index}`,
-        size: item.size as any,
-        position: { row: rowIndex, column: colIndex },
-      });
+    tables.push({
+      id,
+      label: id,
+      size: size as any, // Cast pro TS, pokud TableSize enum nesedí přesně stringům, ale zde předpokládáme shodu
+      position: undefined, // Dle zadání position: null (v TS undefined pro optional)
     });
-  });
+  }
 
   return { tables, errors };
 }

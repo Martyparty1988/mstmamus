@@ -5,6 +5,7 @@
  */
 
 import React from 'react';
+import { LeaderboardModal } from './components';
 import {
   Screen,
   ScreenHeader,
@@ -22,6 +23,8 @@ export interface HomeScreenProps {
   onNavigateToWork?: () => void;
 }
 
+import { useDashboardStats } from '../../application/hooks/useDashboardData';
+
 /**
  * HomeScreen Component
  */
@@ -31,6 +34,9 @@ export function HomeScreen({
 }: HomeScreenProps) {
   const greeting = getGreeting();
 
+  const { stats, loading, refresh } = useDashboardStats();
+  const [showLeaderboard, setShowLeaderboard] = React.useState(false);
+
   return (
     <Screen
       header={
@@ -38,43 +44,55 @@ export function HomeScreen({
           title="MST"
           largeTitle
           rightAction={
-            <button className="w-10 h-10 rounded-xl bg-white/50 dark:bg-slate-800/50 backdrop-blur flex items-center justify-center tap-bounce hover:bg-white/70 dark:hover:bg-slate-800/70 transition-colors">
-              <BellIcon className="w-5 h-5 text-slate-600 dark:text-slate-300" />
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setShowLeaderboard(true)}
+                className="w-10 h-10 rounded-xl bg-white/50 dark:bg-slate-800/50 backdrop-blur flex items-center justify-center tap-bounce hover:bg-white/70 dark:hover:bg-slate-800/70 transition-colors"
+              >
+                <div className="text-lg">🏆</div>
+              </button>
+              <button className="w-10 h-10 rounded-xl bg-white/50 dark:bg-slate-800/50 backdrop-blur flex items-center justify-center tap-bounce hover:bg-white/70 dark:hover:bg-slate-800/70 transition-colors">
+                <BellIcon className="w-5 h-5 text-slate-600 dark:text-slate-300" />
+              </button>
+            </div>
           }
         />
       }
     >
+      <LeaderboardModal
+        isOpen={showLeaderboard}
+        onClose={() => setShowLeaderboard(false)}
+      />
       {/* Hero Card with gradient */}
       <div className="relative mb-6 overflow-hidden rounded-3xl page-enter">
         {/* Gradient background */}
         <div className="absolute inset-0 bg-gradient-to-br from-brand-500 via-brand-600 to-accent-600" />
-        
+
         {/* Animated decorative elements */}
         <div className="absolute top-0 right-0 w-48 h-48 bg-white/10 rounded-full blur-3xl translate-x-16 -translate-y-16 animate-float" />
         <div className="absolute bottom-0 left-0 w-32 h-32 bg-accent-400/20 rounded-full blur-2xl -translate-x-8 translate-y-8 animate-float-delayed" />
-        
+
         {/* Shimmer overlay */}
         <div className="absolute inset-0 animate-shimmer opacity-30" />
-        
+
         {/* Grid pattern */}
         <div className="absolute inset-0 opacity-5">
           <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
-                <path d="M 24 0 L 0 0 0 24" fill="none" stroke="white" strokeWidth="1"/>
+                <path d="M 24 0 L 0 0 0 24" fill="none" stroke="white" strokeWidth="1" />
               </pattern>
             </defs>
             <rect width="100%" height="100%" fill="url(#grid)" />
           </svg>
         </div>
-        
+
         {/* Content */}
         <div className="relative p-6 text-white">
           <div className="flex items-start justify-between mb-4">
             <div>
               <p className="text-white/70 text-sm font-medium mb-1">{greeting}</p>
-              <h2 className="text-2xl font-bold text-gradient-gold drop-shadow-sm" style={{WebkitTextFillColor: 'white'}}>
+              <h2 className="text-2xl font-bold text-gradient-gold drop-shadow-sm" style={{ WebkitTextFillColor: 'white' }}>
                 Marty Solar Tracker
               </h2>
             </div>
@@ -82,27 +100,33 @@ export function HomeScreen({
               <SunIcon className="w-8 h-8 animate-pulse" />
             </div>
           </div>
-          
+
           <p className="text-white/80 text-sm mb-4">
             Sledování práce na solárních elektrárnách
           </p>
-          
+
           {/* Quick stats in hero */}
           <div className="flex gap-4 stagger-enter">
             <div className="flex-1 bg-white/10 backdrop-blur-sm rounded-xl p-3 hover:bg-white/20 transition-colors cursor-default">
               <p className="text-white/70 text-xs font-medium">Dnes</p>
-              <p className="text-2xl font-bold count-up">0</p>
+              <p className="text-2xl font-bold count-up">
+                {stats.today}
+              </p>
               <p className="text-white/60 text-xs">stolů</p>
             </div>
             <div className="flex-1 bg-white/10 backdrop-blur-sm rounded-xl p-3 hover:bg-white/20 transition-colors cursor-default">
               <p className="text-white/70 text-xs font-medium">Týden</p>
-              <p className="text-2xl font-bold count-up">0</p>
+              <p className="text-2xl font-bold count-up">
+                {stats.week}
+              </p>
               <p className="text-white/60 text-xs">stolů</p>
             </div>
             <div className="flex-1 bg-white/10 backdrop-blur-sm rounded-xl p-3 hover:bg-white/20 transition-colors cursor-default">
               <p className="text-white/70 text-xs font-medium">Celkem</p>
-              <p className="text-2xl font-bold count-up">0</p>
-              <p className="text-white/60 text-xs">projektů</p>
+              <p className="text-2xl font-bold count-up">
+                {stats.total}
+              </p>
+              <p className="text-white/60 text-xs">stolů</p>
             </div>
           </div>
         </div>

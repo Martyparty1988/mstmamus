@@ -11,8 +11,8 @@ import type { ChatUser, Conversation, Message } from '../../domain/types';
  */
 export const CURRENT_USER: ChatUser = {
   id: 'user-current',
-  name: 'Martin Dvořák',
-  role: 'worker',
+  name: 'Müller P. (Admin)', // mullerpve@gmail.com
+  role: 'admin',
   isOnline: true,
 };
 
@@ -65,7 +65,7 @@ export const SEED_CONVERSATIONS: Conversation[] = [
     participantIds: ['user-current', 'user-1', 'user-2', 'user-5'],
     name: 'Solar Park Alpha',
     projectId: 'project-1',
-    unreadCount: 3,
+    unreadCount: { 'user-current': 3 },
     createdAt: new Date('2025-01-02'),
     updatedAt: new Date(),
     isMuted: false,
@@ -75,7 +75,7 @@ export const SEED_CONVERSATIONS: Conversation[] = [
     id: 'conv-direct-1',
     type: 'direct',
     participantIds: ['user-current', 'user-1'],
-    unreadCount: 0,
+    unreadCount: { 'user-current': 0, 'user-1': 1 },
     createdAt: new Date('2024-12-15'),
     updatedAt: new Date(Date.now() - 86400000),
     isMuted: false,
@@ -86,7 +86,7 @@ export const SEED_CONVERSATIONS: Conversation[] = [
     type: 'group',
     participantIds: ['user-current', 'user-1', 'user-2', 'user-4', 'user-5'],
     name: 'Tým montáže',
-    unreadCount: 0,
+    unreadCount: { 'user-current': 0 },
     createdAt: new Date('2024-11-01'),
     updatedAt: new Date(Date.now() - 172800000),
     isMuted: true,
@@ -98,7 +98,7 @@ export const SEED_CONVERSATIONS: Conversation[] = [
     participantIds: ['user-current', 'user-3'],
     name: 'Rodinný dům Nováků',
     projectId: 'project-2',
-    unreadCount: 1,
+    unreadCount: { 'user-current': 1 },
     createdAt: new Date('2024-12-20'),
     updatedAt: new Date(Date.now() - 3600000),
     isMuted: false,
@@ -108,11 +108,24 @@ export const SEED_CONVERSATIONS: Conversation[] = [
     id: 'conv-direct-2',
     type: 'direct',
     participantIds: ['user-current', 'user-3'],
-    unreadCount: 0,
+    unreadCount: { 'user-current': 0 },
     createdAt: new Date('2024-10-01'),
     updatedAt: new Date(Date.now() - 604800000),
     isMuted: false,
     isPinned: false,
+  },
+  {
+    id: 'conv-global',
+    type: 'group',
+    // Všichni uživatelé
+    participantIds: ['user-current', 'user-1', 'user-2', 'user-3', 'user-4', 'user-5'],
+    name: 'Všichni',
+    // projectIds: undefined, // Globální
+    unreadCount: { 'user-current': 0 },
+    createdAt: new Date('2024-01-01'),
+    updatedAt: new Date(),
+    isMuted: false,
+    isPinned: true, // Připnutý pro všechny
   },
 ];
 

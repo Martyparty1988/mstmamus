@@ -24,7 +24,7 @@ export interface ChatUser {
 /**
  * Typ konverzace
  */
-export type ConversationType = 
+export type ConversationType =
   | 'direct'   // 1:1 konverzace
   | 'group'    // Skupinový chat
   | 'project'; // Chat podle projektu
@@ -44,7 +44,8 @@ export interface Conversation {
   /** Poslední zpráva */
   readonly lastMessage?: Message;
   /** Počet nepřečtených */
-  readonly unreadCount: number;
+  /** Počet nepřečtených { userId: count } */
+  readonly unreadCount: Record<string, number>;
   /** Kdy byla konverzace vytvořena */
   readonly createdAt: Date;
   /** Kdy byla poslední aktivita */

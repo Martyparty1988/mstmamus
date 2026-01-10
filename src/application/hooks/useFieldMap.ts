@@ -16,6 +16,7 @@ import {
   getTableRepository,
   getWorkRecordRepository,
 } from '../../data';
+import { useAuth } from '../../features/auth/AuthContext';
 import type { WorkType, TableWithWorkState } from '../../domain';
 import { WORK_STATUS } from '../../domain';
 import type {
@@ -100,6 +101,7 @@ export function useFieldMap(projectId: string): UseFieldMapReturn {
   const projectRepo = getProjectRepository();
   const tableRepo = getTableRepository();
   const workRecordRepo = getWorkRecordRepository();
+  const { user } = useAuth();
 
   /**
    * Načte data pro FieldMap
@@ -260,6 +262,8 @@ export function useFieldMap(projectId: string): UseFieldMapReturn {
         workType,
         status: WORK_STATUS.completed,
         notes: notes || undefined,
+        userId: user?.id || undefined,
+        workerName: user?.name || undefined,
       });
 
       if (!result.success) {

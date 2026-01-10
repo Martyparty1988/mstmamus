@@ -17,6 +17,8 @@ export {
   EmptyState,
 } from './Screen';
 
+export * from './Logo';
+
 // Buttons
 export {
   Button,

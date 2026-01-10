@@ -62,11 +62,4 @@ export {
   type RealtimeChatService,
 } from './realtime-chat.service';
 
-// Chat Realtime
-export {
-  chatRealtimeService,
-  CHAT_COLLECTIONS,
-  type FirestoreConversation,
-  type FirestoreMessage,
-  type FirestoreTyping,
-} from './chat-realtime.service';
+

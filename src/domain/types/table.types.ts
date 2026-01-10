@@ -5,8 +5,12 @@
  * Čistá TypeScript definice bez React závislostí.
  */
 
-import type { TableSize } from '../constants';
 import type { WorkStatus } from '../constants';
+
+/**
+ * Velikost stolu
+ */
+export type TableSize = 'large' | 'medium' | 'small';
 
 /**
  * Identifikátor stolu v mřížce
@@ -22,7 +26,7 @@ export interface TablePosition {
 export interface Table {
   readonly id: string;
   readonly projectId: string;
-  readonly position: TablePosition;
+  readonly position?: TablePosition;
   readonly size: TableSize;
   readonly label?: string;
   readonly createdAt: number;
@@ -67,7 +71,7 @@ export interface TableWithWorkState extends TableWithCalculations {
  */
 export interface CreateTableDto {
   readonly projectId: string;
-  readonly position: TablePosition;
+  readonly position?: TablePosition;
   readonly size: TableSize;
   readonly label?: string;
 }

@@ -61,7 +61,7 @@ export function usePWA(): UsePWAReturn {
         setState((prev) => ({ ...prev, isOnline: false }));
       },
       onSyncMessage: (data) => {
-        console.log('[usePWA] Sync message:', data);
+        if (import.meta.env.DEV) console.log('[usePWA] Sync message:', data);
       },
     });
 

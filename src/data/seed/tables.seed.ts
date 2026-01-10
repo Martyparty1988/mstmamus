@@ -6,7 +6,7 @@
  */
 
 import type { Table, TablePosition } from '../../domain/types';
-import type { TableSize } from '../../domain/constants';
+import { TableSize, TABLE_SIZE_TO_STRINGS } from '../../domain';
 import { SEED_PROJECTS, type SeedProject } from './projects.seed';
 
 /**

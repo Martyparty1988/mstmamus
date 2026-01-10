@@ -58,7 +58,7 @@ class SyncService {
    * Inicializovat sync service
    */
   async initialize(): Promise<void> {
-    console.log('[Sync] Initializing...');
+    if (import.meta.env.DEV) console.log('[Sync] Initializing...');
 
     // Spustit pravidelnou synchronizaci
     this.startAutoSync();
@@ -160,7 +160,7 @@ class SyncService {
         result.syncedCount++;
       } catch (error) {
         console.error(`[Sync] Failed to process item ${item.id}:`, error);
-        
+
         // Inkrementovat retry count
         if ((item.attempts || 0) < 3) {
           await syncQueueRepo.update(item.id!, {
@@ -172,7 +172,7 @@ class SyncService {
             error: error instanceof Error ? error.message : 'Unknown error',
           });
         }
-        
+
         result.failedCount++;
         result.errors.push(`${item.entityType}/${item.entityId}: ${error}`);
       }
@@ -186,7 +186,7 @@ class SyncService {
    */
   private async processQueueItem(item: SyncQueueItem): Promise<void> {
     const collectionName = this.getCollectionName(item.entityType);
-    
+
     switch (item.operation) {
       case 'create':
       case 'update':
@@ -236,7 +236,7 @@ class SyncService {
     _userId?: string
   ): Promise<void> {
     const syncQueueRepo = getSyncQueueRepository();
-    
+
     await syncQueueRepo.create({
       entityType,
       entityId,
@@ -279,7 +279,7 @@ class SyncService {
     console.log('[Sync] Online');
     this.isOnline = true;
     this.notifyListeners();
-    
+
     // Synchronizovat po připojení
     this.sync();
   };

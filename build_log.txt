@@ -1,0 +1,24 @@
+
+> mst-app@0.1.0 build
+> tsc && vite build
+
+src/application/index.ts(98,10): error TS1005: ',' expected.
+src/application/index.ts(98,17): error TS1005: ';' expected.
+src/features/projects/ProjectDetailScreen.tsx(95,16): error TS1003: Identifier expected.
+src/features/projects/ProjectFormScreen.tsx(265,6): error TS17008: JSX element 'Screen' has no corresponding closing tag.
+src/features/projects/ProjectFormScreen.tsx(294,8): error TS17008: JSX element 'Section' has no corresponding closing tag.
+src/features/projects/ProjectFormScreen.tsx(364,11): error TS1005: ')' expected.
+src/features/projects/ProjectFormScreen.tsx(394,10): error TS1381: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+src/features/projects/ProjectFormScreen.tsx(440,11): error TS17002: Expected corresponding JSX closing tag for 'Card'.
+src/features/projects/ProjectFormScreen.tsx(442,1): error TS1381: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+src/features/projects/ProjectFormScreen.tsx(447,52): error TS1005: '}' expected.
+src/features/projects/ProjectFormScreen.tsx(447,78): error TS1381: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+src/features/projects/ProjectFormScreen.tsx(448,3): error TS1109: Expression expected.
+src/features/projects/ProjectFormScreen.tsx(471,1): error TS1381: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+src/features/projects/ProjectFormScreen.tsx(476,56): error TS1109: Expression expected.
+src/features/projects/ProjectFormScreen.tsx(477,3): error TS1109: Expression expected.
+src/features/projects/ProjectFormScreen.tsx(483,1): error TS1381: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+src/features/projects/ProjectFormScreen.tsx(485,52): error TS1109: Expression expected.
+src/features/projects/ProjectFormScreen.tsx(486,3): error TS1109: Expression expected.
+src/features/projects/ProjectFormScreen.tsx(491,1): error TS1381: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+src/features/projects/ProjectFormScreen.tsx(494,1): error TS1005: '</' expected.

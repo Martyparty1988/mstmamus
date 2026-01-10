@@ -65,7 +65,7 @@ export async function registerServiceWorker(
 
   try {
     console.log('[PWA] Registering Service Worker...');
-    
+
     const registration = await navigator.serviceWorker.register(swUrl, {
       scope: '/',
     });
@@ -75,7 +75,7 @@ export async function registerServiceWorker(
     // Kontrola aktualizací
     registration.addEventListener('updatefound', () => {
       const newWorker = registration.installing;
-      
+
       if (newWorker) {
         newWorker.addEventListener('statechange', () => {
           if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
@@ -89,15 +89,15 @@ export async function registerServiceWorker(
 
     // Message handler
     navigator.serviceWorker.addEventListener('message', (event) => {
-      console.log('[PWA] Message from SW:', event.data);
+      if (import.meta.env.DEV) console.log('[PWA] Message from SW:', event.data);
       callbacks.onSyncMessage?.(event.data);
     });
 
-    console.log('[PWA] Service Worker registered:', registration.scope);
+    if (import.meta.env.DEV) console.log('[PWA] Service Worker registered:', registration.scope);
     return registration;
-    
+
   } catch (error) {
-    console.error('[PWA] Registration failed:', error);
+    if (import.meta.env.DEV) console.error('[PWA] Registration failed:', error);
     return null;
   }
 }
@@ -175,15 +175,15 @@ export async function promptInstall(): Promise<boolean> {
   try {
     await installPromptEvent.prompt();
     const { outcome } = await installPromptEvent.userChoice;
-    
+
     console.log('[PWA] Install outcome:', outcome);
-    
+
     if (outcome === 'accepted') {
       pwaState.isInstalled = true;
       installPromptEvent = null;
       return true;
     }
-    
+
     return false;
   } catch (error) {
     console.error('[PWA] Install failed:', error);

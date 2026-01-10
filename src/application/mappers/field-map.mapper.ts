@@ -39,9 +39,9 @@ export function mapTableToCell(
 
   return {
     id: table.id,
-    row: table.position.row,
-    column: table.position.column,
-    label: table.label ?? generateTableLabel(table.position.row, table.position.column),
+    row: table.position?.row,
+    column: table.position?.column,
+    label: table.label ?? (table.position ? generateTableLabel(table.position.row, table.position.column) : table.id),
     size: table.size,
     sizeLabel: TABLE_SIZE_LABELS[table.size],
     status,
@@ -108,8 +108,8 @@ export function mapToFieldMapVM(
   return {
     projectId: project.id,
     projectName: project.name,
-    rows: project.gridConfig.rows,
-    columns: project.gridConfig.columns,
+    rows: project.gridConfig?.rows ?? 0,
+    columns: project.gridConfig?.columns ?? 0,
     tables: mapTablesToGrid(tables, selectedIds),
     statistics: calculateFieldMapStatistics(tables, todayCompletedCount),
   };
@@ -186,7 +186,7 @@ export function findTableAtPosition(
   row: number,
   column: number
 ): TableCellVM | undefined {
-  return tables.find((t) => t.row === row && t.column === column);
+  return tables.find((t) => t.row !== undefined && t.column !== undefined && t.row === row && t.column === column);
 }
 
 /**
@@ -200,6 +200,7 @@ export function getAdjacentTableIds(
   if (!table) return [];
 
   const { row, column } = table;
+  if (row === undefined || column === undefined) return [];
   const adjacent: string[] = [];
 
   // Hledáme sousedy (nahoru, dolů, vlevo, vpravo)

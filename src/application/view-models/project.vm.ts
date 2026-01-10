@@ -5,7 +5,7 @@
  * UI pracuje POUZE s těmito typy, nikdy přímo s domain entitami.
  */
 
-import type { ProjectStatus, ProjectStatistics } from '../../domain';
+import type { ProjectStatus, ProjectStatistics, ProjectTechnicalParams } from '../../domain';
 
 /**
  * View model pro seznam projektů
@@ -37,6 +37,7 @@ export interface ProjectDetailVM {
   readonly gridRows: number;
   readonly gridColumns: number;
   readonly statistics: ProjectStatisticsVM;
+  readonly technicalParams?: ProjectTechnicalParams;
   readonly createdAt: string;
   readonly updatedAt: string;
 }

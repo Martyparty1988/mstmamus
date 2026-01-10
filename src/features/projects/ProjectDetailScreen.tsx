@@ -19,7 +19,11 @@ import {
   EmptyState,
   AlertModal,
 } from '../../shared';
-import { useProjects, type ProjectDetailVM } from '../../application';
+import {
+  useProjects,
+  exportService,
+  type ProjectDetailVM,
+} from '../../application';
 
 /**
  * Props
@@ -44,6 +48,7 @@ export function ProjectDetailScreen({
     activeProject,
     loadProjectDetail,
     deleteProject,
+    exportProject,
     deleteMutation,
   } = useProjects();
 
@@ -53,6 +58,19 @@ export function ProjectDetailScreen({
   useEffect(() => {
     loadProjectDetail(projectId);
   }, [projectId, loadProjectDetail]);
+
+  const handleExport = async () => {
+    await exportProject(projectId);
+  };
+
+  const handleDelete = async () => {
+    await deleteProject(projectId, {
+      onSuccess: () => {
+        setShowDeleteModal(false);
+        onBack();
+      },
+    });
+  };
 
   // Loading state
   if (activeProject.status === 'loading' && !activeProject.data) {
@@ -101,15 +119,6 @@ export function ProjectDetailScreen({
     );
   }
 
-  const handleDelete = async () => {
-    await deleteProject(projectId, {
-      onSuccess: () => {
-        setShowDeleteModal(false);
-        onBack();
-      },
-    });
-  };
-
   return (
     <Screen
       header={
@@ -117,14 +126,23 @@ export function ProjectDetailScreen({
           title={project.name}
           leftAction={<BackButton onClick={onBack} label="Zpět" />}
           rightAction={
-            onEdit && (
+            <div className="flex items-center gap-4">
               <button
-                onClick={() => onEdit(projectId)}
-                className="text-brand-600 dark:text-brand-400 font-medium"
+                onClick={handleExport}
+                className="text-brand-600 dark:text-brand-400 font-medium flex items-center gap-2"
               >
-                Upravit
+                <DownloadIcon className="w-5 h-5" />
+                <span className="hidden sm:inline">Export</span>
               </button>
-            )
+              {onEdit && (
+                <button
+                  onClick={() => onEdit(projectId)}
+                  className="text-brand-600 dark:text-brand-400 font-medium"
+                >
+                  Upravit
+                </button>
+              )}
+            </div>
           }
         />
       }
@@ -285,7 +303,7 @@ function ProgressHeroCard({ project }: { project: ProjectDetailVM }) {
     <div className="relative overflow-hidden rounded-3xl">
       {/* Gradient background */}
       <div className="absolute inset-0 bg-gradient-to-br from-brand-500 via-brand-600 to-accent-600" />
-      
+
       {/* Decorative circles */}
       <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl translate-x-8 -translate-y-8" />
       <div className="absolute bottom-0 left-0 w-24 h-24 bg-accent-400/20 rounded-full blur-2xl -translate-x-6 translate-y-6" />
@@ -472,6 +490,14 @@ function StatusBadge({ status }: { status: string }) {
 /**
  * Icons
  */
+function DownloadIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+    </svg>
+  );
+}
+
 function PlayIcon({ className }: { className?: string }) {
   return (
     <svg className={className} fill="currentColor" viewBox="0 0 24 24">

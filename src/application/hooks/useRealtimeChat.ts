@@ -7,10 +7,8 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
-  chatRealtimeService,
+  realtimeChatService, // Consolidated service
   isFirebaseConfigured,
-  type FirestoreConversation,
-  type FirestoreMessage,
 } from '../../firebase';
 import { CURRENT_USER } from '../../data/seed';
 import type {
@@ -19,6 +17,7 @@ import type {
   MessageVM,
   TypingIndicatorVM,
 } from '../view-models/chat-vm';
+import type { Conversation, Message } from '../../domain/types/chat';
 
 // ============ HELPERS ============
 
@@ -44,29 +43,40 @@ function getAvatarColor(id: string): string {
   return colors[hash % colors.length];
 }
 
-function formatTime(timestamp: any): string {
-  if (!timestamp) return '';
-  
-  const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+function formatTime(date: Date): string {
+  if (!date) return '';
   return date.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
 }
 
-function formatRelativeTime(timestamp: any): string {
-  if (!timestamp) return '';
-  
-  const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+function formatRelativeTime(date: Date): string {
+  if (!date) return '';
+
   const now = new Date();
   const diff = now.getTime() - date.getTime();
   const days = Math.floor(diff / 86400000);
 
-  if (days === 0) return formatTime(timestamp);
+  if (days === 0) return formatTime(date);
   if (days === 1) return 'včera';
   if (days < 7) return ['Ne', 'Po', 'Út', 'St', 'Čt', 'Pá', 'So'][date.getDay()];
   return date.toLocaleDateString('cs-CZ');
 }
 
-function getStatusIcon(isMine: boolean, readBy: string[], participantCount: number): MessageVM['statusIcon'] {
+function formatDate(date: Date): string {
+  if (!date) return '';
+
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const yesterday = new Date(today.getTime() - 86400000);
+  const msgDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+
+  if (msgDate.getTime() === today.getTime()) return 'Dnes';
+  if (msgDate.getTime() === yesterday.getTime()) return 'Včera';
+  return date.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long' });
+}
+
+function getStatusIcon(isMine: boolean, readBy: readonly string[], participantCount: number): MessageVM['statusIcon'] {
   if (!isMine) return 'check';
+  // readBy includes sender? Usually yes.
   if (readBy.length >= participantCount) return 'check-double-blue';
   if (readBy.length > 1) return 'check-double';
   return 'check';
@@ -91,35 +101,36 @@ export function useRealtimeConversations() {
 
     setIsLoading(true);
 
-    const unsubscribe = chatRealtimeService.subscribeToConversations(
+    const unsubscribe = realtimeChatService.subscribeToConversations(
       userId,
-      (firestoreConversations) => {
-        const mapped: ConversationListItemVM[] = firestoreConversations.map((conv) => {
+      (domainConversations) => {
+        const mapped: ConversationListItemVM[] = domainConversations.map((conv) => {
           const isGroup = conv.type !== 'direct';
+          // Fallback title generation
           const title = conv.name || conv.participantIds.filter(id => id !== userId).join(', ');
-          
-          // Získat unreadCount pro aktuálního uživatele
+
+          // Unread count from Record
           const unreadCount = conv.unreadCount?.[userId] || 0;
-          
+
           return {
-            id: conv.id!,
+            id: conv.id,
             type: conv.type,
             title,
             initials: getInitials(title),
-            avatarColor: conv.type === 'project' ? 'bg-ios-blue' : 
-                        conv.type === 'group' ? 'bg-ios-orange' : 
-                        getAvatarColor(conv.id!),
+            avatarColor: conv.type === 'project' ? 'bg-ios-blue' :
+              conv.type === 'group' ? 'bg-ios-orange' :
+                getAvatarColor(conv.id),
             lastMessagePreview: conv.lastMessage?.text,
-            lastMessageSender: isGroup && conv.lastMessage?.senderId !== userId 
-              ? conv.lastMessage?.senderId.slice(0, 8) 
+            lastMessageSender: isGroup && conv.lastMessage?.senderId !== userId
+              ? conv.lastMessage?.senderId.slice(0, 8)
               : undefined,
-            lastMessageTime: conv.lastMessage?.sentAt 
-              ? formatRelativeTime(conv.lastMessage.sentAt) 
+            lastMessageTime: conv.lastMessage?.sentAt
+              ? formatRelativeTime(conv.lastMessage.sentAt)
               : undefined,
             unreadCount,
-            isOnline: false, // Presence systém vyžaduje Realtime Database
-            isMuted: conv.isMuted || false,
-            isPinned: conv.isPinned || false,
+            isOnline: false, // Presence not implemented yet
+            isMuted: conv.isMuted,
+            isPinned: conv.isPinned,
           };
         });
 
@@ -138,9 +149,10 @@ export function useRealtimeConversations() {
 
   const createDirectConversation = useCallback(async (otherUserId: string): Promise<string | null> => {
     if (!userId) return null;
-    
+
     try {
-      return await chatRealtimeService.getOrCreateDirectConversation(userId, otherUserId);
+      // Use createConversation with type 'direct'
+      return await realtimeChatService.createConversation('direct', [userId, otherUserId]);
     } catch (err) {
       console.error('[useRealtimeConversations] Create error:', err);
       return null;
@@ -164,7 +176,7 @@ export function useRealtimeMessages(conversationId: string) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [typingUsers, setTypingUsers] = useState<string[]>([]);
-  
+
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Subscribe to messages
@@ -176,22 +188,22 @@ export function useRealtimeMessages(conversationId: string) {
 
     setIsLoading(true);
 
-    const unsubscribe = chatRealtimeService.subscribeToMessages(
+    const unsubscribe = realtimeChatService.subscribeToMessages(
       conversationId,
-      (firestoreMessages) => {
+      (domainMessages) => {
         let lastDate = '';
-        
-        const mapped: MessageVM[] = firestoreMessages.map((msg, index) => {
+
+        const mapped: MessageVM[] = domainMessages.map((msg, index) => {
           const isMine = msg.senderId === userId;
-          const msgDate = msg.sentAt?.toDate?.()?.toLocaleDateString('cs-CZ') || '';
+          const msgDate = msg.sentAt.toLocaleDateString('cs-CZ');
           const showDate = msgDate !== lastDate;
           lastDate = msgDate;
 
-          const prevMsg = firestoreMessages[index - 1];
+          const prevMsg = domainMessages[index - 1];
           const showAvatar = !isMine && prevMsg?.senderId !== msg.senderId;
 
           return {
-            id: msg.id!,
+            id: msg.id,
             isMine,
             sender: {
               id: msg.senderId,
@@ -201,7 +213,8 @@ export function useRealtimeMessages(conversationId: string) {
             },
             text: msg.text,
             time: formatTime(msg.sentAt),
-            status: isMine ? 'delivered' : 'read',
+            status: isMine ? 'delivered' : 'read', // Simplified status mapping
+            // Note: msg.readBy is readonly string[] in domain
             statusIcon: getStatusIcon(isMine, msg.readBy, 2),
             isDeleted: msg.isDeleted,
             isEdited: msg.isEdited,
@@ -231,7 +244,7 @@ export function useRealtimeMessages(conversationId: string) {
       return;
     }
 
-    const unsubscribe = chatRealtimeService.subscribeToTyping(
+    const unsubscribe = realtimeChatService.subscribeToTyping(
       conversationId,
       userId,
       setTypingUsers
@@ -247,7 +260,7 @@ export function useRealtimeMessages(conversationId: string) {
     }
 
     try {
-      await chatRealtimeService.sendMessage(conversationId, userId, text, replyToId);
+      await realtimeChatService.sendMessage(conversationId, userId, text, replyToId);
       return true;
     } catch (err) {
       console.error('[useRealtimeMessages] Send error:', err);
@@ -259,17 +272,16 @@ export function useRealtimeMessages(conversationId: string) {
   const setTyping = useCallback(() => {
     if (!conversationId || !userId) return;
 
-    // Clear existing timeout
     if (typingTimeoutRef.current) {
       clearTimeout(typingTimeoutRef.current);
     }
 
-    // Set typing
-    chatRealtimeService.setTyping(conversationId, userId);
+    // Set typing: true
+    realtimeChatService.setTyping(conversationId, userId, true);
 
     // Clear after 3 seconds
     typingTimeoutRef.current = setTimeout(() => {
-      chatRealtimeService.clearTyping(conversationId, userId);
+      realtimeChatService.setTyping(conversationId, userId, false);
     }, 3000);
   }, [conversationId, userId]);
 
@@ -285,7 +297,7 @@ export function useRealtimeMessages(conversationId: string) {
   // Typing indicator VM
   const typingIndicator: TypingIndicatorVM = {
     isTyping: typingUsers.length > 0,
-    text: typingUsers.length === 1 
+    text: typingUsers.length === 1
       ? `${typingUsers[0].slice(0, 8)} píše...`
       : typingUsers.length > 1
         ? `${typingUsers.length} lidí píše...`
@@ -295,7 +307,7 @@ export function useRealtimeMessages(conversationId: string) {
   // Mark conversation as read
   const markAsRead = useCallback(async () => {
     if (!conversationId || !userId) return;
-    await chatRealtimeService.markAsRead(conversationId, userId);
+    await realtimeChatService.markAsRead(conversationId, userId);
   }, [conversationId, userId]);
 
   return {
@@ -307,21 +319,4 @@ export function useRealtimeMessages(conversationId: string) {
     setTyping,
     markAsRead,
   };
-}
-
-/**
- * Helper - format date
- */
-function formatDate(timestamp: any): string {
-  if (!timestamp) return '';
-  
-  const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const yesterday = new Date(today.getTime() - 86400000);
-  const msgDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-
-  if (msgDate.getTime() === today.getTime()) return 'Dnes';
-  if (msgDate.getTime() === yesterday.getTime()) return 'Včera';
-  return date.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long' });
 }

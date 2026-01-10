@@ -12,22 +12,22 @@ import Dexie from 'dexie';
 export const CHAT_TABLES = {
   // Konverzace
   conversations: '&id, type, projectId, updatedAt, isPinned',
-  
+
   // Zprávy - compound index pro efektivní načítání
   messages: '&id, conversationId, senderId, sentAt, [conversationId+sentAt]',
-  
+
   // Uživatelé
   chatUsers: '&id, name, isOnline',
-  
+
   // Účastníci konverzací (many-to-many)
   conversationParticipants: '++id, conversationId, userId, [conversationId+userId]',
-  
+
   // Nepřečtené počty
   unreadCounts: '&conversationId, count',
-  
+
   // Typing indikátory (ephemeral, ale pro offline)
   typingIndicators: '&odst, conversationId, odst, timestamp',
-  
+
   // Drafty zpráv
   messageDrafts: '&conversationId, text, updatedAt',
 };
@@ -57,7 +57,7 @@ export interface ConversationRecord {
   lastMessageText?: string;
   lastMessageSenderId?: string;
   lastMessageAt?: number;
-  unreadCount: number;
+  unreadCount: Record<string, number>;
   createdAt: number;
   updatedAt: number;
   isMuted: boolean;

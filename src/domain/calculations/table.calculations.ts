@@ -5,11 +5,10 @@
  * ŽÁDNÉ React importy. ŽÁDNÉ side effects.
  */
 
+import { type TableSize, TABLE_SIZE_TO_STRINGS } from '../../domain';
 import {
-  TABLE_SIZE_TO_STRINGS,
   PANELS_PER_STRING,
   KWP_PER_PANEL,
-  type TableSize,
 } from '../constants';
 import type {
   Table,
@@ -27,24 +26,30 @@ export function calculateStringsForSize(size: TableSize): number {
 /**
  * Vypočítá počet panelů z počtu stringů
  */
-export function calculatePanelsFromStrings(strings: number): number {
-  return strings * PANELS_PER_STRING;
+export function calculatePanelsFromStrings(strings: number, panelsPerString: number = PANELS_PER_STRING): number {
+  return strings * panelsPerString;
 }
 
 /**
  * Vypočítá kWp z počtu panelů
  */
-export function calculateKwpFromPanels(panels: number): number {
-  return panels * KWP_PER_PANEL;
+export function calculateKwpFromPanels(panels: number, kwpPerPanel: number = KWP_PER_PANEL): number {
+  return panels * kwpPerPanel;
 }
 
 /**
  * Vypočítá všechny hodnoty pro stůl na základě jeho velikosti
  */
-export function calculateTableValues(size: TableSize): TableCalculatedValues {
+export function calculateTableValues(
+  size: TableSize,
+  params?: { panelsPerString?: number; panelWp?: number }
+): TableCalculatedValues {
   const strings = calculateStringsForSize(size);
-  const panels = calculatePanelsFromStrings(strings);
-  const kwp = calculateKwpFromPanels(panels);
+  // Pokud mame Wp (napr 550), prevedeme na kWp (0.55). Default je KWP_PER_PANEL (napr 0.55)
+  const kwpPerPanel = params?.panelWp ? params.panelWp / 1000 : KWP_PER_PANEL;
+
+  const panels = calculatePanelsFromStrings(strings, params?.panelsPerString);
+  const kwp = calculateKwpFromPanels(panels, kwpPerPanel);
 
   return {
     strings,
@@ -56,10 +61,13 @@ export function calculateTableValues(size: TableSize): TableCalculatedValues {
 /**
  * Rozšíří stůl o vypočtené hodnoty
  */
-export function enrichTableWithCalculations(table: Table): TableWithCalculations {
+export function enrichTableWithCalculations(
+  table: Table,
+  params?: { panelsPerString?: number; panelWp?: number }
+): TableWithCalculations {
   return {
     ...table,
-    calculated: calculateTableValues(table.size),
+    calculated: calculateTableValues(table.size, params),
   };
 }
 
@@ -67,9 +75,10 @@ export function enrichTableWithCalculations(table: Table): TableWithCalculations
  * Rozšíří pole stolů o vypočtené hodnoty
  */
 export function enrichTablesWithCalculations(
-  tables: readonly Table[]
+  tables: readonly Table[],
+  params?: { panelsPerString?: number; panelWp?: number }
 ): readonly TableWithCalculations[] {
-  return tables.map(enrichTableWithCalculations);
+  return tables.map((table) => enrichTableWithCalculations(table, params));
 }
 
 /**

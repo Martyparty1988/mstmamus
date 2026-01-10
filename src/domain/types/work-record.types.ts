@@ -34,6 +34,7 @@ export interface WorkRecord {
   readonly completedAt?: number;
   readonly createdAt: number;
   readonly updatedAt: number;
+  readonly createdBy?: string; // User ID
 }
 
 /**
@@ -59,6 +60,7 @@ export interface CreateWorkRecordDto {
   readonly status: WorkStatus;
   readonly notes?: string;
   readonly workerName?: string;
+  readonly userId?: string;
 }
 
 /**

@@ -1,0 +1,9 @@
+
+> mst-app@0.1.0 build
+> tsc && vite build
+
+src/features/projects/ProjectDetailScreen.tsx(146,27): error TS1145: '{' or JSX element expected.
+src/features/projects/ProjectDetailScreen.tsx(146,33): error TS1003: Identifier expected.
+src/features/projects/ProjectDetailScreen.tsx(146,36): error TS1005: ';' expected.
+src/features/projects/ProjectFormScreen.tsx(367,11): error TS1005: ')' expected.
+src/features/projects/ProjectFormScreen.tsx(397,10): error TS1381: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?

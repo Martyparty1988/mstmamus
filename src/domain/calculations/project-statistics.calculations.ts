@@ -10,15 +10,33 @@ import type {
   ProjectStatistics,
   ProjectWithStatistics,
   TableWithWorkState,
-} from '../types';
-import { sumTableValues } from './table.calculations';
+  ProjectTechnicalParams,
+} from '../../domain/types';
+import { sumTableValues, enrichTablesWithCalculations } from './table.calculations'; // Added enrichTablesWithCalculations
 
 /**
  * Vypočítá statistiky projektu z dat stolů
  */
 export function calculateProjectStatistics(
-  tables: readonly TableWithWorkState[]
+  tables: readonly TableWithWorkState[],
+  technicalParams?: ProjectTechnicalParams
 ): ProjectStatistics {
+  // Rozšíříme stoly o vypočtené hodnoty (použijeme parametry projektu)
+  // Pozn: Pokud jsou stoly již TableWithWorkState, mají i calculations.
+  // Ale technicalParams mohly změnit výpočet, takže bychom měli přepočítat?
+  // Pro statistiky předpokládejme, že 'tables' už jsou aktuální nebo že enrichTablesWithCalculations
+  // zachová workState structure pokud to funkce podporuje.
+  // Vzhledem k tomu, že enrichTablesWithCalculations vrací TableWithCalculations,
+  // musíme si dát pozor.
+  // Pokud chceme jen sčítat, můžeme použít tables přímo, pokud jsou calculations OK.
+
+  // Pro jistotu přepočítáme jen hodnoty (kwp, panels) ale zachováme statusy z vstupu.
+  const enrichedTables = enrichTablesWithCalculations(tables, technicalParams);
+
+  // Ale enrichTablesWithCalculations vrací TableWithCalculations[], čímž ztratíme workState!
+  // Musíme to obejít nebo upravit enrich.
+  // Jednodušší: spočítáme statistiky "ručně" iterací, protože máme workState.
+
   const totalTables = tables.length;
 
   const statusCounts = tables.reduce(
@@ -27,15 +45,26 @@ export function calculateProjectStatistics(
       acc[status] = (acc[status] || 0) + 1;
       return acc;
     },
-    {} as Record<WorkStatus, number>
+    {} as Record<string, number>
   );
 
-  const completedTables = statusCounts[WORK_STATUS.completed] || 0;
-  const pendingTables = statusCounts[WORK_STATUS.pending] || 0;
-  const inProgressTables = statusCounts[WORK_STATUS.inProgress] || 0;
-  const skippedTables = statusCounts[WORK_STATUS.skipped] || 0;
+  const completedTables = statusCounts['completed'] || 0;
+  const pendingTables = statusCounts['pending'] || 0;
+  const inProgressTables = statusCounts['in_progress'] || 0;
+  const skippedTables = statusCounts['skipped'] || 0;
 
-  const tableValues = sumTableValues(tables);
+  // Spočítáme totální hodnoty z (případně nově) vypočtených stolů
+  // Pokud technicalParams změní výpočet, musíme vzít hodnoty z enrichedTables.
+  // EnrichedTables jsou TableWithCalculations (v pořadí odpovídajícím tables).
+  let totalStrings = 0;
+  let totalPanels = 0;
+  let totalKwp = 0;
+
+  enrichedTables.forEach(t => {
+    totalStrings += t.calculated.strings;
+    totalPanels += t.calculated.panels;
+    totalKwp += t.calculated.kwp;
+  });
 
   const completionPercentage =
     totalTables > 0
@@ -48,9 +77,9 @@ export function calculateProjectStatistics(
     pendingTables,
     inProgressTables,
     skippedTables,
-    totalStrings: tableValues.strings,
-    totalPanels: tableValues.panels,
-    totalKwp: tableValues.kwp,
+    totalStrings,
+    totalPanels,
+    totalKwp,
     completionPercentage,
   };
 }

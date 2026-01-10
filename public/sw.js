@@ -1,339 +1,110 @@
 /**
- * MST Service Worker
+ * MST Service Worker - Production Ready
  * 
- * Offline-first strategie:
- * - Cache First pro statické assety
- * - Network First pro API (s fallback na cache)
- * - Stale While Revalidate pro HTML
+ * Strategie:
+ * 1. Navigation Request -> Network First -> Fallback to index.html (SPA support)
+ * 2. Hashed Assets (/assets/...) -> Cache First (Immutable)
+ * 3. Static Files -> Stale While Revalidate
+ * 4. API/Data -> Network First / Firebase SDK handles internal offline logic
  */
 
-const CACHE_NAME = 'mst-v1';
-const STATIC_CACHE = 'mst-static-v1';
-const DYNAMIC_CACHE = 'mst-dynamic-v1';
+const CACHE_NAME = 'mst-v2-core';
+const ASSETS_CACHE = 'mst-v2-assets';
+const DATA_CACHE = 'mst-v2-data';
 
-/**
- * Statické assety k pre-cache
- */
-const STATIC_ASSETS = [
+// Core content needed immediately
+const CORE_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
+  '/icons/icon.svg',
   '/icons/icon-192x192.png',
-  '/icons/icon-512x512.png',
+  '/icons/icon-512x512.png'
 ];
 
-/**
- * Install - pre-cache statických assetů
- */
+// --- INSTALL ---
 self.addEventListener('install', (event) => {
-  console.log('[SW] Installing...');
-  
   event.waitUntil(
-    caches.open(STATIC_CACHE)
-      .then((cache) => {
-        console.log('[SW] Pre-caching static assets');
-        return cache.addAll(STATIC_ASSETS);
-      })
-      .then(() => {
-        console.log('[SW] Install complete');
-        return self.skipWaiting();
-      })
-      .catch((error) => {
-        console.error('[SW] Install failed:', error);
-      })
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(CORE_ASSETS))
+      .then(() => self.skipWaiting())
   );
 });
 
-/**
- * Activate - cleanup starých cache
- */
+// --- ACTIVATE ---
 self.addEventListener('activate', (event) => {
-  console.log('[SW] Activating...');
-  
   event.waitUntil(
-    caches.keys()
-      .then((cacheNames) => {
-        return Promise.all(
-          cacheNames
-            .filter((name) => {
-              // Smazat cache které nejsou aktuální
-              return name !== STATIC_CACHE && 
-                     name !== DYNAMIC_CACHE &&
-                     name.startsWith('mst-');
-            })
-            .map((name) => {
-              console.log('[SW] Deleting old cache:', name);
-              return caches.delete(name);
-            })
-        );
-      })
-      .then(() => {
-        console.log('[SW] Activate complete');
-        return self.clients.claim();
-      })
+    caches.keys().then((cacheNames) => {
+      return Promise.all(
+        cacheNames.map((name) => {
+          if (![CACHE_NAME, ASSETS_CACHE, DATA_CACHE].includes(name)) {
+            return caches.delete(name);
+          }
+        })
+      );
+    }).then(() => self.clients.claim())
   );
 });
 
-/**
- * Fetch - routing strategie
- */
+// --- FETCH ---
 self.addEventListener('fetch', (event) => {
-  const { request } = event;
+  const request = event.request;
   const url = new URL(request.url);
 
-  // Ignorovat non-GET requesty
-  if (request.method !== 'GET') {
-    return;
-  }
-
-  // Ignorovat chrome-extension a jiné protokoly
-  if (!url.protocol.startsWith('http')) {
-    return;
-  }
-
-  // Routing podle typu requestu
-  if (isStaticAsset(url)) {
-    // Cache First pro statické assety
-    event.respondWith(cacheFirst(request));
-  } else if (isApiRequest(url)) {
-    // Network First pro API
-    event.respondWith(networkFirst(request));
-  } else {
-    // Stale While Revalidate pro HTML a ostatní
-    event.respondWith(staleWhileRevalidate(request));
-  }
-});
-
-/**
- * Helpers - detekce typu requestu
- */
-function isStaticAsset(url) {
-  const staticExtensions = ['.js', '.css', '.png', '.jpg', '.jpeg', '.svg', '.ico', '.woff', '.woff2'];
-  return staticExtensions.some((ext) => url.pathname.endsWith(ext));
-}
-
-function isApiRequest(url) {
-  return url.pathname.startsWith('/api/') || 
-         url.hostname.includes('firebaseio.com') ||
-         url.hostname.includes('googleapis.com');
-}
-
-/**
- * Cache First Strategy
- * - Vrátí z cache pokud existuje
- * - Jinak fetch a uložit do cache
- */
-async function cacheFirst(request) {
-  const cached = await caches.match(request);
-  
-  if (cached) {
-    return cached;
-  }
-
-  try {
-    const response = await fetch(request);
-    
-    if (response.ok) {
-      const cache = await caches.open(STATIC_CACHE);
-      cache.put(request, response.clone());
-    }
-    
-    return response;
-  } catch (error) {
-    console.error('[SW] Cache First failed:', error);
-    return new Response('Offline', { status: 503 });
-  }
-}
-
-/**
- * Network First Strategy
- * - Zkusí síť
- * - Fallback na cache při selhání
- */
-async function networkFirst(request) {
-  try {
-    const response = await fetch(request);
-    
-    if (response.ok) {
-      const cache = await caches.open(DYNAMIC_CACHE);
-      cache.put(request, response.clone());
-    }
-    
-    return response;
-  } catch (error) {
-    console.log('[SW] Network failed, trying cache:', request.url);
-    
-    const cached = await caches.match(request);
-    
-    if (cached) {
-      return cached;
-    }
-    
-    // Offline response pro API
-    return new Response(
-      JSON.stringify({ 
-        error: 'offline',
-        message: 'Jste offline. Data budou synchronizována po obnovení připojení.'
-      }),
-      { 
-        status: 503,
-        headers: { 'Content-Type': 'application/json' }
-      }
+  // 1. Navigation Requests (HTML) - SPA Fallback
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .catch(() => {
+          return caches.match('/index.html');
+        })
     );
-  }
-}
-
-/**
- * Stale While Revalidate Strategy
- * - Vrátí z cache okamžitě
- * - Paralelně aktualizuje cache ze sítě
- */
-async function staleWhileRevalidate(request) {
-  const cache = await caches.open(DYNAMIC_CACHE);
-  const cached = await cache.match(request);
-
-  const fetchPromise = fetch(request)
-    .then((response) => {
-      if (response.ok) {
-        cache.put(request, response.clone());
-      }
-      return response;
-    })
-    .catch(() => {
-      // Síť selhala, nic nedělat
-    });
-
-  // Vrátit cached nebo počkat na fetch
-  return cached || fetchPromise;
-}
-
-/**
- * Background Sync - pro offline operace
- */
-self.addEventListener('sync', (event) => {
-  console.log('[SW] Sync event:', event.tag);
-
-  if (event.tag === 'sync-work-records') {
-    event.waitUntil(syncWorkRecords());
-  }
-});
-
-/**
- * Sync work records když je online
- */
-async function syncWorkRecords() {
-  console.log('[SW] Syncing work records...');
-  
-  // Tato funkce bude volána z aplikace
-  // Prozatím jen logujeme
-  const clients = await self.clients.matchAll();
-  
-  clients.forEach((client) => {
-    client.postMessage({
-      type: 'SYNC_REQUESTED',
-      payload: { tag: 'sync-work-records' }
-    });
-  });
-}
-
-/**
- * Push notifications (pro budoucí použití)
- */
-self.addEventListener('push', (event) => {
-  console.log('[SW] Push received:', event);
-
-  if (!event.data) {
     return;
   }
 
-  const data = event.data.json();
-  
-  const options = {
-    body: data.body || 'Nová notifikace',
-    icon: '/icons/icon-192x192.png',
-    badge: '/icons/badge-72x72.png',
-    vibrate: [100, 50, 100],
-    data: data.data || {},
-    actions: data.actions || [],
-  };
-
-  event.waitUntil(
-    self.registration.showNotification(data.title || 'MST', options)
-  );
-});
-
-/**
- * Notification click
- */
-self.addEventListener('notificationclick', (event) => {
-  console.log('[SW] Notification clicked:', event);
-  
-  event.notification.close();
-
-  event.waitUntil(
-    self.clients.matchAll({ type: 'window' })
-      .then((clientList) => {
-        // Fokus na existující okno nebo otevřít nové
-        for (const client of clientList) {
-          if (client.url === '/' && 'focus' in client) {
-            return client.focus();
+  // 2. Hashed Assets (Vite /assets/) -> Cache First
+  // Předpokládáme, že soubory v /assets/ mají hash v názvu a nemění se
+  if (url.pathname.startsWith('/assets/')) {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        if (cached) return cached;
+        return fetch(request).then((response) => {
+          if (response.ok) {
+            const responseClone = response.clone();
+            caches.open(ASSETS_CACHE).then((cache) => {
+              cache.put(request, responseClone);
+            });
           }
-        }
-        
-        if (self.clients.openWindow) {
-          return self.clients.openWindow('/');
-        }
+          return response;
+        });
       })
-  );
-});
+    );
+    return;
+  }
 
-/**
- * Message handler - komunikace s aplikací
- */
-self.addEventListener('message', (event) => {
-  console.log('[SW] Message received:', event.data);
+  // 3. Other Static Files (Images, Icons) -> Stale While Revalidate
+  if (request.destination === 'image' || request.destination === 'font' || request.destination === 'manifest') {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        const networkFetch = fetch(request).then((response) => {
+          if (response.ok) {
+            const responseClone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(request, responseClone);
+            });
+          }
+          return response;
+        });
+        return cached || networkFetch;
+      })
+    );
+    return;
+  }
 
-  const { type, payload } = event.data;
-
-  switch (type) {
-    case 'SKIP_WAITING':
-      self.skipWaiting();
-      break;
-      
-    case 'CACHE_URLS':
-      cacheUrls(payload.urls);
-      break;
-      
-    case 'CLEAR_CACHE':
-      clearCache(payload.cacheName);
-      break;
-      
-    default:
-      console.log('[SW] Unknown message type:', type);
+  // 4. API / Data -> Network First (Basic fallback, primarily handled by App/Firebase SDK)
+  if (url.pathname.startsWith('/api/') || url.hostname.includes('firebase')) {
+    // Necháme Firebase SDK řešit offline persistence pro Firestore/Auth
+    // Pro HTTP API requesty zkusíme fetch
+    return;
   }
 });
-
-/**
- * Cache specific URLs
- */
-async function cacheUrls(urls) {
-  const cache = await caches.open(DYNAMIC_CACHE);
-  await cache.addAll(urls);
-  console.log('[SW] Cached URLs:', urls);
-}
-
-/**
- * Clear specific cache
- */
-async function clearCache(cacheName) {
-  if (cacheName) {
-    await caches.delete(cacheName);
-    console.log('[SW] Cleared cache:', cacheName);
-  } else {
-    const names = await caches.keys();
-    await Promise.all(names.map((name) => caches.delete(name)));
-    console.log('[SW] Cleared all caches');
-  }
-}
-
-console.log('[SW] Service Worker loaded');

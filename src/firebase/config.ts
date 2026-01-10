@@ -66,7 +66,7 @@ export function initializeFirebase(): FirebaseApp {
     app = initializeApp(firebaseConfig);
   }
 
-  console.log('[Firebase] Initialized:', firebaseConfig.projectId);
+  if (import.meta.env.DEV) console.log('[Firebase] Initialized:', firebaseConfig.projectId);
   return app;
 }
 

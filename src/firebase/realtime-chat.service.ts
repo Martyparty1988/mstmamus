@@ -55,7 +55,7 @@ function mapDocToConversation(doc: DocumentData, id: string): Conversation {
     name: data.name,
     projectId: data.projectId,
     lastMessage: data.lastMessage,
-    unreadCount: data.unreadCount || 0,
+    unreadCount: data.unreadCount || {},
     createdAt: data.createdAt?.toDate() || new Date(),
     updatedAt: data.updatedAt?.toDate() || new Date(),
     isMuted: data.isMuted || false,
@@ -108,11 +108,11 @@ class RealtimeChatService {
   ): Unsubscribe {
     if (!this.isAvailable()) {
       console.warn('[RealtimeChat] Firebase not configured');
-      return () => {};
+      return () => { };
     }
 
     const firestore = getFirebaseFirestore();
-    if (!firestore) return () => {};
+    if (!firestore) return () => { };
 
     // Zrušit předchozí subscription
     this.conversationsUnsubscribe?.();
@@ -152,11 +152,11 @@ class RealtimeChatService {
   ): Unsubscribe {
     if (!this.isAvailable()) {
       console.warn('[RealtimeChat] Firebase not configured');
-      return () => {};
+      return () => { };
     }
 
     const firestore = getFirebaseFirestore();
-    if (!firestore) return () => {};
+    if (!firestore) return () => { };
 
     // Zrušit předchozí subscription pro tuto konverzaci
     this.messagesUnsubscribes.get(conversationId)?.();
@@ -195,11 +195,11 @@ class RealtimeChatService {
     onData: TypingCallback
   ): Unsubscribe {
     if (!this.isAvailable()) {
-      return () => {};
+      return () => { };
     }
 
     const firestore = getFirebaseFirestore();
-    if (!firestore) return () => {};
+    if (!firestore) return () => { };
 
     // Zrušit předchozí subscription
     this.typingUnsubscribes.get(conversationId)?.();
@@ -358,7 +358,7 @@ class RealtimeChatService {
     } else {
       await updateDoc(typingRef, {
         [odId]: null,
-      }).catch(() => {});
+      }).catch(() => { });
     }
   }
 
@@ -428,7 +428,7 @@ class RealtimeChatService {
       );
 
       const snapshot = await getDocs(q);
-      
+
       // Filtrujeme podle druhého uživatele
       for (const doc of snapshot.docs) {
         const data = doc.data();

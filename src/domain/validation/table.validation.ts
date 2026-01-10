@@ -5,7 +5,7 @@
  * Čistá business logika bez side effects.
  */
 
-import { VALID_TABLE_SIZES, type TableSize } from '../constants';
+import { TableSize, VALID_TABLE_SIZES } from '../../domain';
 import type {
   CreateTableDto,
   UpdateTableDto,

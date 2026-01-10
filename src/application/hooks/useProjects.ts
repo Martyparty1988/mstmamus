@@ -11,8 +11,10 @@ import {
   getTableRepository,
   getTableWorkStateRepository,
 } from '../../data';
-import type { CreateProjectDto, UpdateProjectDto, ProjectStatus, CreateTableDto } from '../../domain';
-import { calculateProjectStatistics, enrichTableWithWorkState, enrichTableWithCalculations } from '../../domain';
+import type { CreateProjectDto, UpdateProjectDto, ProjectStatus, CreateTableDto, ProjectTechnicalParams } from '../../domain';
+import { calculateProjectStatistics } from '../../domain/calculations/project-statistics.calculations';
+import { enrichTableWithWorkState, enrichTableWithCalculations } from '../../domain';
+import { exportService } from '../services/export.service';
 import type { ProjectListItemVM, ProjectDetailVM } from '../view-models';
 import {
   mapProjectToListItem,
@@ -60,6 +62,7 @@ export interface UseProjectsReturn {
     projectId: string,
     callbacks?: MutationCallbacks<void>
   ) => Promise<void>;
+  readonly exportProject: (projectId: string) => Promise<void>;
   readonly refresh: () => Promise<void>;
 }
 
@@ -84,10 +87,10 @@ export function useProjects(): UseProjectsReturn {
   /**
    * Načte statistiky pro projekt
    */
-  const loadProjectStatistics = useCallback(async (projectId: string) => {
+  const loadProjectStatistics = useCallback(async (projectId: string, technicalParams?: ProjectTechnicalParams) => {
     const tablesResult = await tableRepo.getTablesWithWorkState(projectId);
     if (!tablesResult.success) return null;
-    return calculateProjectStatistics(tablesResult.data);
+    return calculateProjectStatistics(tablesResult.data, technicalParams);
   }, [tableRepo]);
 
   /**
@@ -109,7 +112,7 @@ export function useProjects(): UseProjectsReturn {
       // Načteme statistiky pro každý projekt
       const projectsWithStats = await Promise.all(
         result.data.map(async (project) => {
-          const stats = await loadProjectStatistics(project.id);
+          const stats = await loadProjectStatistics(project.id, project.technicalParams);
           return mapProjectToListItem(project, stats ?? undefined);
         })
       );
@@ -134,7 +137,7 @@ export function useProjects(): UseProjectsReturn {
         return;
       }
 
-      const stats = await loadProjectStatistics(projectId);
+      const stats = await loadProjectStatistics(projectId, result.data.technicalParams);
       const detail = mapProjectToDetail(result.data, stats ?? undefined);
 
       setActiveProject(successState(detail));
@@ -162,7 +165,8 @@ export function useProjects(): UseProjectsReturn {
       }
 
       // Vytvoříme stoly pro grid
-      const { rows, columns } = dto.gridConfig;
+      const rows = dto.gridConfig?.rows ?? 0;
+      const columns = dto.gridConfig?.columns ?? 0;
       const tableDtos: CreateTableDto[] = [];
 
       for (let row = 0; row < rows; row++) {
@@ -209,7 +213,7 @@ export function useProjects(): UseProjectsReturn {
         return;
       }
 
-      const stats = await loadProjectStatistics(projectId);
+      const stats = await loadProjectStatistics(projectId, result.data.technicalParams);
       const detail = mapProjectToDetail(result.data, stats ?? undefined);
 
       setUpdateMutation({ isLoading: false, error: null });
@@ -266,6 +270,32 @@ export function useProjects(): UseProjectsReturn {
     }
   }, [loadProjects, loadProjectDetail, activeProject.data]);
 
+  /**
+   * Exportuje projekt do CSV
+   */
+  const exportProject = useCallback(async (projectId: string) => {
+    try {
+      // 1. Fetch project
+      const projectResult = await projectRepo.getById(projectId);
+      if (!projectResult.success) throw new Error(projectResult.error.message);
+
+      // 2. Fetch tables
+      const tablesResult = await getTableRepository().getTablesWithWorkState(projectId);
+      if (!tablesResult.success) {
+        throw new Error('Failed to load tables');
+      }
+      const tables = tablesResult.data;
+      // 3. Calculate stats
+      const stats = calculateProjectStatistics(tablesResult.data, projectResult.data.technicalParams);
+
+      // 4. Generate CSV
+      exportService.generateProjectCSV(projectResult.data, tablesResult.data, stats);
+    } catch (error) {
+      console.error('Export failed:', error);
+      alert('Export selhal: ' + String(error));
+    }
+  }, [projectRepo, tableRepo]);
+
   return {
     projects,
     activeProject,
@@ -277,6 +307,7 @@ export function useProjects(): UseProjectsReturn {
     createProject,
     updateProject,
     deleteProject,
+    exportProject,
     refresh,
   };
 }

@@ -1,0 +1,24 @@
+
+> mst-app@0.1.0 build
+> tsc && vite build
+
+src/application/hooks/index.ts(24,15): error TS2306: File 'C:/Users/martinos/Desktop/playground mansmnt/mstmamus/src/application/hooks/useDashboardStats.ts' is not a module.
+src/application/hooks/index.ts(25,15): error TS2306: File 'C:/Users/martinos/Desktop/playground mansmnt/mstmamus/src/application/hooks/useLeaderboard.ts' is not a module.
+src/application/hooks/useFieldMap.ts(266,9): error TS2322: Type 'string | null | undefined' is not assignable to type 'string | undefined'.
+  Type 'null' is not assignable to type 'string | undefined'.
+src/application/hooks/useProjects.ts(16,31): error TS2306: File 'C:/Users/martinos/Desktop/playground mansmnt/mstmamus/src/application/services/index.ts' is not a module.
+src/application/hooks/useProjects.ts(92,58): error TS2345: Argument of type '{ panelsPerString?: number | undefined; panelWp?: number | undefined; } | undefined' is not assignable to parameter of type 'ProjectTechnicalParams | undefined'.
+  Type '{ panelsPerString?: number | undefined; panelWp?: number | undefined; }' is not assignable to type 'ProjectTechnicalParams'.
+    Types of property 'panelWp' are incompatible.
+      Type 'number | undefined' is not assignable to type 'number'.
+        Type 'undefined' is not assignable to type 'number'.
+src/application/index.ts(106,15): error TS2306: File 'C:/Users/martinos/Desktop/playground mansmnt/mstmamus/src/application/services/index.ts' is not a module.
+src/data/repositories/chat-repository.ts(58,15): error TS2322: Type '{ id: string; type: ConversationType; name: string | undefined; projectId: string | undefined; avatar: undefined; lastMessageText: string | undefined; lastMessageSenderId: string | undefined; ... 5 more ...; isPinned: boolean; }[]' is not assignable to type 'ConversationRecord[]'.
+  Type '{ id: string; type: ConversationType; name: string | undefined; projectId: string | undefined; avatar: undefined; lastMessageText: string | undefined; lastMessageSenderId: string | undefined; ... 5 more ...; isPinned: boolean; }' is not assignable to type 'ConversationRecord'.
+    Types of property 'unreadCount' are incompatible.
+      Type 'Record<string, number>' is not assignable to type 'number'.
+src/features/home/components/LeaderboardModal.tsx(19,10): error TS2305: Module '"../../../application"' has no exported member 'useLeaderboard'.
+src/features/home/components/LeaderboardModal.tsx(19,31): error TS2305: Module '"../../../application"' has no exported member 'LeaderboardItem'.
+src/features/home/HomeScreen.tsx(26,10): error TS2305: Module '"../../application"' has no exported member 'useDashboardStats'.
+src/features/projects/ProjectDetailScreen.tsx(24,3): error TS2305: Module '"../../application"' has no exported member 'exportService'.
+src/features/settings/SettingsScreen.tsx(25,23): error TS2305: Module '"../../application"' has no exported member 'backupService'.

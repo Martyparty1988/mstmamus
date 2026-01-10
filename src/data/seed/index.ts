@@ -79,7 +79,7 @@ export const seedService = {
    * Vyčistit seed data z databáze
    */
   async clear(): Promise<void> {
-    console.log('[Seed] Clearing seed data...');
+    if (import.meta.env.DEV) console.log('Seeding initial data...');
     // TODO: Implementovat po napojení Dexie
   },
 

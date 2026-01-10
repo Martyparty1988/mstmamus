@@ -130,7 +130,7 @@ export interface ChatInputVM {
   readonly canSend?: boolean;
   readonly isSending?: boolean;
   readonly isRecording?: boolean;
-  readonly attachments?: readonly string[];
+  readonly attachments?: any[];
 }
 
 /**

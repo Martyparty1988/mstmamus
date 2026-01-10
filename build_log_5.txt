@@ -1,0 +1,33 @@
+
+> mst-app@0.1.0 build
+> tsc && vite build
+
+src/application/hooks/index.ts(24,15): error TS2306: File 'C:/Users/martinos/Desktop/playground mansmnt/mstmamus/src/application/hooks/useDashboardStats.ts' is not a module.
+src/application/hooks/index.ts(25,15): error TS2306: File 'C:/Users/martinos/Desktop/playground mansmnt/mstmamus/src/application/hooks/useLeaderboard.ts' is not a module.
+src/application/hooks/useChat.ts(220,5): error TS2353: Object literal may only specify known properties, and 'attachments' does not exist in type 'ChatInputVM | (() => ChatInputVM)'.
+src/application/hooks/useChat.ts(410,9): error TS2353: Object literal may only specify known properties, and 'attachments' does not exist in type 'SetStateAction<ChatInputVM>'.
+src/application/hooks/useFieldMap.ts(266,9): error TS2322: Type 'string | null | undefined' is not assignable to type 'string | undefined'.
+  Type 'null' is not assignable to type 'string | undefined'.
+src/application/hooks/useProjects.ts(16,31): error TS2306: File 'C:/Users/martinos/Desktop/playground mansmnt/mstmamus/src/application/services/index.ts' is not a module.
+src/application/hooks/useProjects.ts(167,15): error TS2339: Property 'rows' does not exist on type 'ProjectGridConfig | undefined'.
+src/application/hooks/useProjects.ts(167,21): error TS2339: Property 'columns' does not exist on type 'ProjectGridConfig | undefined'.
+src/application/index.ts(106,15): error TS2306: File 'C:/Users/martinos/Desktop/playground mansmnt/mstmamus/src/application/services/index.ts' is not a module.
+src/application/view-models/field-map.vm.ts(20,20): error TS2304: Cannot find name 'WorkStatus'.
+src/application/view-models/field-map.vm.ts(82,22): error TS2552: Cannot find name 'WorkType'. Did you mean 'WorkerType'?
+src/application/view-models/field-map.vm.ts(100,41): error TS2304: Cannot find name 'WorkStatus'.
+src/application/view-models/field-map.vm.ts(110,41): error TS2304: Cannot find name 'WorkStatus'.
+src/application/view-models/field-map.vm.ts(129,39): error TS2552: Cannot find name 'WorkType'. Did you mean 'WorkerType'?
+src/data/repositories/chat-repository.ts(58,15): error TS2322: Type '{ id: string; type: ConversationType; name: string | undefined; projectId: string | undefined; avatar: undefined; lastMessageText: string | undefined; lastMessageSenderId: string | undefined; ... 5 more ...; isPinned: boolean; }[]' is not assignable to type 'ConversationRecord[]'.
+  Type '{ id: string; type: ConversationType; name: string | undefined; projectId: string | undefined; avatar: undefined; lastMessageText: string | undefined; lastMessageSenderId: string | undefined; ... 5 more ...; isPinned: boolean; }' is not assignable to type 'ConversationRecord'.
+    Types of property 'unreadCount' are incompatible.
+      Type 'Record<string, number>' is not assignable to type 'number'.
+src/data/repositories/work-record.repository.ts(344,25): error TS2358: The left-hand side of an 'instanceof' expression must be of type 'any', an object type or a type parameter.
+src/data/repositories/work-record.repository.ts(381,20): error TS2358: The left-hand side of an 'instanceof' expression must be of type 'any', an object type or a type parameter.
+src/domain/calculations/project-statistics.calculations.ts(20,20): error TS2304: Cannot find name 'Table'.
+src/domain/calculations/project-statistics.calculations.ts(30,28): error TS2339: Property 'workState' does not exist on type 'TableWithCalculations'.
+src/features/field-map/FieldMapScreen.tsx(87,11): error TS18048: 'tablesInRow' is possibly 'undefined'.
+src/features/home/components/LeaderboardModal.tsx(19,10): error TS2305: Module '"../../../application"' has no exported member 'useLeaderboard'.
+src/features/home/components/LeaderboardModal.tsx(19,31): error TS2305: Module '"../../../application"' has no exported member 'LeaderboardItem'.
+src/features/home/HomeScreen.tsx(26,10): error TS2305: Module '"../../application"' has no exported member 'useDashboardStats'.
+src/features/projects/ProjectDetailScreen.tsx(24,3): error TS2305: Module '"../../application"' has no exported member 'exportService'.
+src/features/settings/SettingsScreen.tsx(25,23): error TS2305: Module '"../../application"' has no exported member 'backupService'.

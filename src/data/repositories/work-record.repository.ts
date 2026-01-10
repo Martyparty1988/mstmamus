@@ -315,6 +315,85 @@ class WorkRecordRepositoryImpl extends BaseRepository<WorkRecord> {
   async countByProjectId(projectId: string): Promise<number> {
     return this.table.where('projectId').equals(projectId).count();
   }
+  /**
+   * Získá statistiky pro dashboard
+   */
+  async getDashboardStats(): Promise<{
+    today: number;
+    week: number;
+    total: number;
+  }> {
+    const now = new Date();
+
+    // Dnes
+    const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+
+    // Týden (od pondělí)
+    const day = now.getDay() || 7; // 1 (Mon) - 7 (Sun)
+    const startOfWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() - day + 1).getTime();
+
+    const records = await this.table.toArray();
+
+    let today = 0;
+    let week = 0;
+    let total = 0;
+
+    for (const record of records) {
+      // Počítáme počet stolů v záznamu
+      const count = record.tableIds.length;
+      const timestamp = new Date(record.createdAt).getTime();
+
+      total += count;
+
+      if (timestamp >= startOfDay) {
+        today += count;
+      }
+
+      if (timestamp >= startOfWeek) {
+        week += count;
+      }
+    }
+
+    return { today, week, total };
+  }
+
+  /**
+   * Získá statistiky pro leaderboard
+   */
+  async getLeaderboardStats(
+    timeRangeStr: 'today' | 'week' | 'month' = 'week'
+  ): Promise<Record<string, number>> {
+    const now = new Date();
+    let fromTime = 0;
+
+    if (timeRangeStr === 'today') {
+      fromTime = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    } else if (timeRangeStr === 'week') {
+      const day = now.getDay() || 7;
+      fromTime = new Date(now.getFullYear(), now.getMonth(), now.getDate() - day + 1).getTime();
+    } else {
+      // Month
+      fromTime = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    }
+
+    const records = await this.table
+      .filter((r) => {
+        const ts = new Date(r.createdAt).getTime();
+        return ts >= fromTime;
+      })
+      .toArray();
+
+    const stats: Record<string, number> = {};
+
+    for (const record of records) {
+      if (!record.createdBy) continue; // Skip if no user
+
+      const count = record.tableIds.length;
+      stats[record.createdBy] = (stats[record.createdBy] || 0) + count;
+    }
+
+    return stats;
+  }
 }
 
 /**

@@ -59,6 +59,7 @@ export function FieldMapScreen({ projectId, onBack }: FieldMapScreenProps) {
     setNotes,
     submitWork,
     refresh,
+    selectMultiple,
   } = useFieldMap(projectId);
 
   // Handlers
@@ -67,6 +68,28 @@ export function FieldMapScreen({ projectId, onBack }: FieldMapScreenProps) {
       toggleTableSelection(tableId);
     },
     [toggleTableSelection]
+  );
+
+  const handleTableLongPress = useCallback(
+    (tableId: string) => {
+      // 1. Haptic feedback
+      if (navigator.vibrate) {
+        navigator.vibrate(50);
+      }
+
+      // 2. Find table and its row
+      const table = fieldMap.data?.tables.find((t) => t.id === tableId);
+      if (!table || table.row === undefined) return;
+
+      // 3. Find all tables in that row
+      const tablesInRow = fieldMap.data?.tables.filter((t) => t.row === table.row);
+
+      if (tablesInRow && tablesInRow.length > 0) {
+        const ids = tablesInRow.map((t) => t.id);
+        selectMultiple(ids);
+      }
+    },
+    [fieldMap.data, selectMultiple]
   );
 
   const handleConfirm = useCallback(() => {
@@ -164,6 +187,7 @@ export function FieldMapScreen({ projectId, onBack }: FieldMapScreenProps) {
           tables={tables}
           columns={columns}
           onTablePress={handleTablePress}
+          onTableLongPress={handleTableLongPress}
           showLegend
         />
       </ScreenContent>

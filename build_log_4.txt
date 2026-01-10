@@ -1,0 +1,48 @@
+
+> mst-app@0.1.0 build
+> tsc && vite build
+
+src/application/hooks/index.ts(24,15): error TS2306: File 'C:/Users/martinos/Desktop/playground mansmnt/mstmamus/src/application/hooks/useDashboardStats.ts' is not a module.
+src/application/hooks/index.ts(25,15): error TS2306: File 'C:/Users/martinos/Desktop/playground mansmnt/mstmamus/src/application/hooks/useLeaderboard.ts' is not a module.
+src/application/hooks/useChat.ts(217,5): error TS2353: Object literal may only specify known properties, and 'isRecording' does not exist in type 'ChatInputVM | (() => ChatInputVM)'.
+src/application/hooks/useChat.ts(407,9): error TS2353: Object literal may only specify known properties, and 'isRecording' does not exist in type 'SetStateAction<ChatInputVM>'.
+src/application/hooks/useFieldMap.ts(266,9): error TS2322: Type 'string | null | undefined' is not assignable to type 'string | undefined'.
+  Type 'null' is not assignable to type 'string | undefined'.
+src/application/hooks/useProjects.ts(16,31): error TS2306: File 'C:/Users/martinos/Desktop/playground mansmnt/mstmamus/src/application/services/index.ts' is not a module.
+src/application/hooks/useProjects.ts(167,15): error TS2339: Property 'rows' does not exist on type 'ProjectGridConfig | undefined'.
+src/application/hooks/useProjects.ts(167,21): error TS2339: Property 'columns' does not exist on type 'ProjectGridConfig | undefined'.
+src/application/index.ts(106,15): error TS2306: File 'C:/Users/martinos/Desktop/playground mansmnt/mstmamus/src/application/services/index.ts' is not a module.
+src/application/mappers/field-map.mapper.ts(111,11): error TS18048: 'project.gridConfig' is possibly 'undefined'.
+src/application/mappers/field-map.mapper.ts(112,14): error TS18048: 'project.gridConfig' is possibly 'undefined'.
+src/application/mappers/project.mapper.ts(127,15): error TS18048: 'project.gridConfig' is possibly 'undefined'.
+src/application/mappers/project.mapper.ts(128,18): error TS18048: 'project.gridConfig' is possibly 'undefined'.
+src/application/services/backup.service.ts(37,56): error TS2339: Property 'toArray' does not exist on type 'string | number | Dexie | { [name: string]: Table<any, IndexableType>; } | ((this: Dexie, mode: IDBTransactionMode, storeNames: ArrayLike<string>, dbschema: DbSchema, parentTransaction?: Transaction | ... 1 more ... | undefined) => Transaction) | ... 31 more ... | (() => IDBDatabase)'.
+  Property 'toArray' does not exist on type 'string'.
+src/application/services/backup.service.ts(95,33): error TS2339: Property 'bulkAdd' does not exist on type 'string | number | Dexie | { [name: string]: Table<any, IndexableType>; } | ((this: Dexie, mode: IDBTransactionMode, storeNames: ArrayLike<string>, dbschema: DbSchema, parentTransaction?: Transaction | ... 1 more ... | undefined) => Transaction) | ... 31 more ... | (() => IDBDatabase)'.
+  Property 'bulkAdd' does not exist on type 'string'.
+src/application/services/export.service.ts(8,21): error TS2305: Module '"../../domain"' has no exported member 'WORK_STATUS_LABELS'.
+src/data/repositories/chat-repository.ts(58,15): error TS2322: Type '{ id: string; type: ConversationType; name: string | undefined; projectId: string | undefined; avatar: undefined; lastMessageText: string | undefined; lastMessageSenderId: string | undefined; ... 5 more ...; isPinned: boolean; }[]' is not assignable to type 'ConversationRecord[]'.
+  Type '{ id: string; type: ConversationType; name: string | undefined; projectId: string | undefined; avatar: undefined; lastMessageText: string | undefined; lastMessageSenderId: string | undefined; ... 5 more ...; isPinned: boolean; }' is not assignable to type 'ConversationRecord'.
+    Types of property 'unreadCount' are incompatible.
+      Type 'Record<string, number>' is not assignable to type 'number'.
+src/data/repositories/table.repository.ts(162,13): error TS18048: 't.position' is possibly 'undefined'.
+src/data/repositories/table.repository.ts(163,13): error TS18048: 't.position' is possibly 'undefined'.
+src/data/repositories/table.repository.ts(185,44): error TS2345: Argument of type '(table: Table, params?: { panelsPerString?: number | undefined; panelWp?: number | undefined; } | undefined) => TableWithCalculations' is not assignable to parameter of type '(value: Table, index: number, array: readonly Table[]) => TableWithCalculations'.
+  Types of parameters 'params' and 'index' are incompatible.
+    Type 'number' has no properties in common with type '{ panelsPerString?: number | undefined; panelWp?: number | undefined; }'.
+src/data/repositories/work-record.repository.ts(344,25): error TS2358: The left-hand side of an 'instanceof' expression must be of type 'any', an object type or a type parameter.
+src/data/repositories/work-record.repository.ts(381,20): error TS2358: The left-hand side of an 'instanceof' expression must be of type 'any', an object type or a type parameter.
+src/data/seed/tables.seed.ts(9,15): error TS2305: Module '"../../domain/constants"' has no exported member 'TableSize'.
+src/data/seed/users.seed.ts(123,5): error TS2561: Object literal may only specify known properties, but 'projectIds' does not exist in type 'Conversation'. Did you mean to write 'projectId'?
+src/domain/calculations/project-statistics.calculations.ts(20,20): error TS2304: Cannot find name 'Table'.
+src/domain/calculations/project-statistics.calculations.ts(30,28): error TS2339: Property 'workState' does not exist on type 'TableWithCalculations'.
+src/domain/calculations/table.calculations.ts(12,8): error TS2305: Module '"../constants"' has no exported member 'TableSize'.
+src/domain/validation/table.validation.ts(8,34): error TS2305: Module '"../constants"' has no exported member 'TableSize'.
+src/features/field-map/FieldMapScreen.tsx(87,11): error TS18048: 'tablesInRow' is possibly 'undefined'.
+src/features/home/components/LeaderboardModal.tsx(19,10): error TS2305: Module '"../../../application"' has no exported member 'useLeaderboard'.
+src/features/home/components/LeaderboardModal.tsx(19,31): error TS2305: Module '"../../../application"' has no exported member 'LeaderboardItem'.
+src/features/home/HomeScreen.tsx(26,10): error TS2305: Module '"../../application"' has no exported member 'useDashboardStats'.
+src/features/projects/ProjectDetailScreen.tsx(24,3): error TS2305: Module '"../../application"' has no exported member 'exportService'.
+src/features/projects/ProjectFormScreen.tsx(112,20): error TS2339: Property 'technicalParams' does not exist on type 'ProjectDetailVM'.
+src/features/projects/ProjectFormScreen.tsx(113,28): error TS2339: Property 'technicalParams' does not exist on type 'ProjectDetailVM'.
+src/features/settings/SettingsScreen.tsx(25,23): error TS2305: Module '"../../application"' has no exported member 'backupService'.

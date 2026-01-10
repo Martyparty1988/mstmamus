@@ -11,14 +11,14 @@
  */
 
 import React, { useCallback, useRef, useMemo } from 'react';
-import { 
-  Grid, 
-  GridCell, 
-  GridLegend, 
+import {
+  Grid,
+  GridCell,
+  GridLegend,
   GridOverlay,
-  DEFAULT_GRID_LEGEND, 
+  DEFAULT_GRID_LEGEND,
   Spinner,
-  type CellStatus 
+  type CellStatus
 } from '../../../shared';
 import type { TableCellVM } from '../../../application';
 
@@ -93,24 +93,41 @@ export function TableGrid({
 
   // Seskupení stolů podle řad (BASE) pro Variantu C
   const rows = useMemo(() => {
-    const groups: Record<number, TableCellVM[]> = {};
+    const groups: Record<string, TableCellVM[]> = {};
+    const unpositionedInfo: TableCellVM[] = [];
+
     tables.forEach(table => {
-      if (!groups[table.row]) {
-        groups[table.row] = [];
+      // Pokud nemame row/column (parsovane ze seznamu bez gridu), dame do specialni skupiny
+      if (table.row === undefined || table.column === undefined) {
+        unpositionedInfo.push(table);
+        return;
       }
-      groups[table.row].push(table);
+
+      const rowKey = table.row.toString();
+      if (!groups[rowKey]) {
+        groups[rowKey] = [];
+      }
+      groups[rowKey].push(table);
     });
-    
-    // Seřazení řad podle indexu a stolů v řadě podle sloupce
-    return Object.keys(groups)
+
+    const standardRows = Object.keys(groups)
       .map(Number)
       .sort((a, b) => a - b)
       .map(rowIndex => {
-        const rowTables = groups[rowIndex].sort((a, b) => a.column - b.column);
+        const rowTables = groups[rowIndex].sort((a, b) => (a.column ?? 0) - (b.column ?? 0));
         // Získání BASE z labelu (např. "2E60-3" -> "2E60")
         const base = rowTables[0]?.label.split('-')[0] || `Řada ${rowIndex + 1}`;
         return { base, tables: rowTables };
       });
+
+    // Pokud existují stoly bez pozice, přidáme je jako jednu velkou "řadu" (Auto-layout)
+    if (unpositionedInfo.length > 0) {
+      // Zkusíme je seřadit podle ID/Labelu
+      unpositionedInfo.sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
+      standardRows.push({ base: 'Seznam', tables: unpositionedInfo });
+    }
+
+    return standardRows;
   }, [tables]);
 
   return (
@@ -123,27 +140,76 @@ export function TableGrid({
       )}
 
       {/* Rows container */}
-      <div 
+      <div
         ref={containerRef}
-        className="space-y-6 overflow-auto scrollbar-hide -mx-4 px-4 pb-4"
+        className="space-y-8 overflow-auto scrollbar-hide -mx-4 px-4 pb-8"
         style={{
           WebkitOverflowScrolling: 'touch',
         }}
       >
-        {rows.map((row, idx) => (
-          <div key={idx} className="space-y-2">
-            <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider px-1">
-              Řada {row.base}
-            </h3>
-            <div className="flex flex-wrap gap-2">
-              {row.tables.map(table => renderCell(table))}
+        {/* Positioned Rows (Grid) */}
+        {rows.map((row, idx) => {
+          if (row.base === 'Seznam') return null; // Skip Auto-Layout here
+          return (
+            <div key={idx} className="space-y-3">
+              <div className="flex items-center gap-2 px-1">
+                <div className="h-4 w-1 bg-brand-500 rounded-full" />
+                <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  Řada {row.base}
+                </h3>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                {row.tables.map(table => renderCell(table))}
+              </div>
+            </div>
+          );
+        })}
+
+        {/* Auto-Layout Section (Seznam) */}
+        {rows.find(r => r.base === 'Seznam') && (
+          <div className="space-y-4 pt-2 animate-slide-in-bottom">
+            <div className="flex items-center justify-between px-1">
+              <div className="flex items-center gap-2">
+                <div className="h-4 w-1 bg-accent-500 rounded-full" />
+                <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  Ostatní stoly
+                </h3>
+              </div>
+              <span className="text-xs font-medium text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">
+                {rows.find(r => r.base === 'Seznam')?.tables.length}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3 stagger-enter">
+              {rows.find(r => r.base === 'Seznam')?.tables.map(table => (
+                <div key={table.id} className="w-full">
+                  <GridCell
+                    id={table.id}
+                    label={table.label}
+                    status={mapWorkStatusToCellStatus(table.status)}
+                    isSelected={table.isSelected}
+                    onPress={onTablePress}
+                    onLongPress={onTableLongPress}
+                    size="lg" // Larger touch target for list items
+                    className="w-full !min-w-0 !h-auto aspect-[4/3] glass-card-hover"
+                  />
+                </div>
+              ))}
             </div>
           </div>
-        ))}
-        
+        )}
+
         {rows.length === 0 && !isLoading && (
-          <div className="py-12 text-center">
-            <p className="text-slate-400">Žádné stoly k zobrazení</p>
+          <div className="py-20 text-center">
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-slate-100 dark:bg-slate-800 mb-4">
+              <svg className="w-8 h-8 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+              </svg>
+            </div>
+            <p className="text-sm font-medium text-slate-900 dark:text-white mb-1">Žádné stoly</p>
+            <p className="text-xs text-slate-500 max-w-[200px] mx-auto leading-relaxed">
+              Zatím zde nejsou žádné stoly. Přidejte je v nastavení projektu.
+            </p>
           </div>
         )}
       </div>
@@ -176,9 +242,9 @@ export function TableGridMini({
         key={table.id}
         className={`
           w-2 h-2 rounded-sm
-          ${table.status === 'completed' ? 'bg-ios-green' : 
-            table.status === 'in_progress' ? 'bg-ios-yellow' : 
-            table.status === 'skipped' ? 'bg-ios-gray' : 'bg-ios-gray-4'}
+          ${table.status === 'completed' ? 'bg-ios-green' :
+            table.status === 'in_progress' ? 'bg-ios-yellow' :
+              table.status === 'skipped' ? 'bg-ios-gray' : 'bg-ios-gray-4'}
         `}
       />
     ),

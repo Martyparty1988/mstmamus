@@ -41,6 +41,7 @@ export function createWorkRecord(
     completedAt: dto.status === WORK_STATUS.completed ? now : undefined,
     createdAt: now,
     updatedAt: now,
+    createdBy: dto.userId,
   };
 }
 

@@ -6,22 +6,19 @@ service firebase.storage {
       return request.auth != null;
     }
     
-    // Uživatelské soubory
+    // Uživatelské soubory (Avatary)
     match /users/{userId}/{allPaths=**} {
       allow read: if isAuthenticated();
-      allow write: if isAuthenticated() && request.auth.uid == userId;
+      allow write: if isAuthenticated() && request.auth.uid == userId && request.resource.size < 5 * 1024 * 1024;
     }
     
-    // Chat přílohy
+    // Chat přílohy - ZAKÁZÁNO
     match /chat/{conversationId}/{allPaths=**} {
-      // Všichni přihlášení mohou číst (podrobné ověření v Firestore)
-      allow read: if isAuthenticated();
-      // Přihlášení mohou nahrávat (max 10MB)
-      allow write: if isAuthenticated() && 
-        request.resource.size < 10 * 1024 * 1024;
+      allow read, write: if false;
     }
     
-    // Projektové soubory
+    // Projektové soubory (Možná také zakázat pokud je chat main channel?)
+    // Ponecháme pro jiné účely než chat
     match /projects/{projectId}/{allPaths=**} {
       allow read: if isAuthenticated();
       allow write: if isAuthenticated() && 
